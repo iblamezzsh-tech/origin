@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Origin</title>
+    <meta name="description" content="Origin is a private circle of builders." />
+    <meta name="theme-color" content="#000000" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="styles.css" />
+    <script>document.documentElement.classList.add("js");</script>
+    <script src="config.js" defer></script>
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <h1 class="wordmark" id="wordmark">Origin</h1>
+    </header>
+
+    <main>
+      <section class="intro" id="intro" aria-labelledby="wordmark">
+        <div class="tagline-track" id="tagline-track">
+          <p class="tagline" id="tagline">A private circle of builders.</p>
+        </div>
+      </section>
+
+      <section class="statements" aria-label="Principles">
+        <ul role="list">
+          <li>Small by design.</li>
+          <li>Execution over talk.</li>
+          <li>Long-term relationships.</li>
+          <li>Ideas that become real.</li>
+        </ul>
+      </section>
+
+      <section class="section" aria-labelledby="who-heading">
+        <h2 id="who-heading">Who belongs.</h2>
+        <div class="section-body prose">
+          <p>
+            People with real intellectual curiosity, who follow a question further
+            than anyone asked them to. They think independently and can explain how
+            they reached a conclusion.
+          </p>
+          <p>
+            They execute. What they intend to build tends to exist later. They act
+            with integrity when it costs them something, and they have the
+            intellectual humility to change their minds when they are wrong.
+          </p>
+          <p class="criteria">
+            Academic credentials, university rankings, certificates and financial
+            background are not selection criteria.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="how-heading">
+        <h2 id="how-heading">How it operates.</h2>
+        <div class="section-body operations">
+          <div class="operation">
+            <h3>Conversations.</h3>
+            <p>
+              Small, private discussions about what each person is working through.
+              Candor is expected. What is said inside stays inside.
+            </p>
+          </div>
+          <div class="operation">
+            <h3>Projects.</h3>
+            <p>
+              Members build together when their interests overlap. A project is
+              judged by what exists at the end of it.
+            </p>
+          </div>
+          <div class="operation">
+            <h3>Mutual development.</h3>
+            <p>
+              Direct feedback, shared knowledge and help from people who know your
+              work. The relationships are meant to outlast any single project.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="apply-heading">
+        <h2 id="apply-heading">Application.</h2>
+        <div class="section-body">
+          <noscript>
+            <p class="form-status">This form needs JavaScript to be submitted.</p>
+          </noscript>
+
+          <div class="application" id="application">
+            <form id="application-form" method="post" novalidate>
+              <fieldset class="field identity">
+                <legend class="visually-hidden">Name and age</legend>
+                <div class="subfield">
+                  <label for="name">Name</label>
+                  <input
+                    id="name"
+                    name="name"
+                    type="text"
+                    autocomplete="name"
+                    autocapitalize="words"
+                    maxlength="120"
+                    enterkeyhint="next"
+                    required
+                    aria-describedby="name-error"
+                  />
+                  <p class="field-error" id="name-error"></p>
+                </div>
+                <div class="subfield">
+                  <label for="age">Age</label>
+                  <input
+                    id="age"
+                    name="age"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    maxlength="3"
+                    enterkeyhint="next"
+                    required
+                    aria-describedby="age-error"
+                  />
+                  <p class="field-error" id="age-error"></p>
+                </div>
+              </fieldset>
+
+              <div class="field">
+                <label for="current">What are you currently building, learning, or thinking about seriously?</label>
+                <textarea id="current" name="current" rows="1" maxlength="5000" required aria-describedby="current-error"></textarea>
+                <p class="field-error" id="current-error"></p>
+              </div>
+
+              <div class="field">
+                <label for="follow_through">Describe a time you started something and followed it through (or failed and learned from it).</label>
+                <textarea id="follow_through" name="follow_through" rows="1" maxlength="5000" required aria-describedby="follow_through-error"></textarea>
+                <p class="field-error" id="follow_through-error"></p>
+              </div>
+
+              <div class="field">
+                <label for="disagreement">What do you disagree with that most people around you accept?</label>
+                <textarea id="disagreement" name="disagreement" rows="1" maxlength="5000" required aria-describedby="disagreement-error"></textarea>
+                <p class="field-error" id="disagreement-error"></p>
+              </div>
+
+              <div class="field">
+                <label for="collaboration">What would you want to work on with a small group of strong people?</label>
+                <textarea id="collaboration" name="collaboration" rows="1" maxlength="5000" required aria-describedby="collaboration-error"></textarea>
+                <p class="field-error" id="collaboration-error"></p>
+              </div>
+
+              <div class="field">
+                <label for="other">Anything else we should know (optional)</label>
+                <textarea id="other" name="other" rows="1" maxlength="5000"></textarea>
+              </div>
+
+              <div class="actions">
+                <button type="submit" id="submit">Submit application</button>
+                <p class="form-status" id="form-status" role="alert"></p>
+              </div>
+            </form>
+
+            <div class="confirmation" id="confirmation" tabindex="-1" hidden>
+              <h3>Application received.</h3>
+              <p>It will be read in full.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Origin · Uzbekistan</p>
+    </footer>
+  </body>
+</html>
