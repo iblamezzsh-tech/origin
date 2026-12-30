@@ -10,9 +10,45 @@
     <link rel="icon" href="data:," />
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="styles.css" />
-    <script>document.documentElement.classList.add("js");</script>
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var saved = null;
+        try {
+          saved = window.localStorage.getItem("origin-language");
+        } catch (e) {}
+        root.classList.add("js");
+        if (saved === "ru" || saved === "en" || saved === "uz") {
+          root.lang = saved;
+          // Hold the English markup back until script.js has translated it.
+          if (saved !== "en") {
+            root.classList.add("is-translating");
+            window.addEventListener("load", function () {
+              root.classList.remove("is-translating");
+            });
+          }
+        } else {
+          root.classList.add("is-choosing");
+          if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+        }
+        if (root.lang === "ru" || root.classList.contains("is-choosing")) {
+          var link = document.createElement("link");
+          link.rel = "preload";
+          link.href = "fonts/inter-cyrillic.woff2";
+          link.as = "font";
+          link.type = "font/woff2";
+          link.crossOrigin = "anonymous";
+          document.head.appendChild(link);
+        }
+      })();
+    </script>
     <script src="config.js" defer></script>
-    <script src="script.js" defer></script>
+    <script src="i18n.js" defer></script>
+    <script
+      src="script.js"
+      defer
+      onerror="document.documentElement.classList.remove('is-choosing', 'is-translating')"
+    ></script>
     <script src="background.js" type="module"></script>
   </head>
   <body>
@@ -23,9 +59,19 @@
 
     <header class="masthead">
       <div class="masthead-band" id="masthead-band"></div>
-      <h1 class="wordmark" id="wordmark">Origin</h1>
+      <h1 class="wordmark" id="wordmark" lang="en" translate="no" tabindex="-1">Origin</h1>
       <div class="tagline-track" id="tagline-track">
-        <p class="tagline" id="tagline">A private circle of builders.</p>
+        <p class="tagline" id="tagline" data-i18n="tagline">A private circle of builders.</p>
+      </div>
+
+      <div class="chooser" id="chooser" role="group" aria-label="Язык · Language · Til">
+        <button type="button" class="choice" data-lang="ru" lang="ru">Русский</button>
+        <button type="button" class="choice" data-lang="en" lang="en">English</button>
+        <button type="button" class="choice" data-lang="uz" lang="uz">Oʻzbekcha</button>
+      </div>
+
+      <div class="switcher" id="switcher" role="group" aria-label="Language" data-i18n-label="language" translate="no">
+        <button type="button" class="switch" data-lang="ru" lang="ru" aria-label="RU (Русский)" aria-pressed="false">RU</button><span aria-hidden="true">·</span><button type="button" class="switch" data-lang="en" lang="en" aria-label="ENG (English)" aria-pressed="false">ENG</button><span aria-hidden="true">·</span><button type="button" class="switch" data-lang="uz" lang="uz" aria-label="UZ (Oʻzbekcha)" aria-pressed="false">UZ</button>
       </div>
     </header>
 
@@ -33,41 +79,41 @@
       <div class="opening" id="opening"></div>
 
       <main>
-        <section class="principles" aria-label="Principles">
+        <section class="principles" aria-label="Principles" data-i18n-label="principles">
           <ol role="list">
-            <li>Small by design.</li>
-            <li>Execution over talk.</li>
-            <li>Long-term relationships.</li>
-            <li>Ideas that become real.</li>
+            <li data-i18n="principle1">Small by design.</li>
+            <li data-i18n="principle2">Execution over talk.</li>
+            <li data-i18n="principle3">Long-term relationships.</li>
+            <li data-i18n="principle4">Ideas that become real.</li>
           </ol>
         </section>
 
         <section class="section split" aria-labelledby="who-heading">
-          <h2 id="who-heading">Who belongs.</h2>
+          <h2 id="who-heading" data-i18n="who">Who belongs.</h2>
           <div class="section-body">
             <dl class="traits">
               <div>
-                <dt>Intellectual curiosity</dt>
-                <dd>Following a question further than anyone asked.</dd>
+                <dt data-i18n="curiosity">Intellectual curiosity</dt>
+                <dd data-i18n="curiosityText">Following a question further than anyone asked.</dd>
               </div>
               <div>
-                <dt>Independent thinking</dt>
-                <dd>Reaching your own conclusions and being able to explain them.</dd>
+                <dt data-i18n="independence">Independent thinking</dt>
+                <dd data-i18n="independenceText">Reaching your own conclusions and being able to explain them.</dd>
               </div>
               <div>
-                <dt>Execution</dt>
-                <dd>Turning what you intend into work that exists.</dd>
+                <dt data-i18n="execution">Execution</dt>
+                <dd data-i18n="executionText">Turning what you intend into work that exists.</dd>
               </div>
               <div>
-                <dt>Integrity</dt>
-                <dd>Keeping your word when it costs you something.</dd>
+                <dt data-i18n="integrity">Integrity</dt>
+                <dd data-i18n="integrityText">Keeping your word when it costs you something.</dd>
               </div>
               <div>
-                <dt>Intellectual humility</dt>
-                <dd>Knowing the limits of what you understand, and changing your mind when you are wrong.</dd>
+                <dt data-i18n="humility">Intellectual humility</dt>
+                <dd data-i18n="humilityText">Knowing the limits of what you understand, and changing your mind when you are wrong.</dd>
               </div>
             </dl>
-            <p class="criteria">
+            <p class="criteria" data-i18n="criteria">
               Academic credentials, university rankings, certificates and financial
               background are not selection criteria.
             </p>
@@ -75,25 +121,25 @@
         </section>
 
         <section class="section" aria-labelledby="how-heading">
-          <h2 id="how-heading">How it operates.</h2>
+          <h2 id="how-heading" data-i18n="how">How it operates.</h2>
           <div class="operations">
             <div class="operation">
-              <h3>Conversations.</h3>
-              <p>
+              <h3 data-i18n="conversations">Conversations.</h3>
+              <p data-i18n="conversationsText">
                 Small, private discussions about what each person is working
                 through. Candor is expected. What is said inside stays inside.
               </p>
             </div>
             <div class="operation">
-              <h3>Projects.</h3>
-              <p>
+              <h3 data-i18n="projects">Projects.</h3>
+              <p data-i18n="projectsText">
                 Members build together when their interests overlap. A project is
                 judged by what exists at the end of it.
               </p>
             </div>
             <div class="operation">
-              <h3>Mutual development.</h3>
-              <p>
+              <h3 data-i18n="development">Mutual development.</h3>
+              <p data-i18n="developmentText">
                 Direct feedback, shared knowledge and help from people who know
                 your work. The relationships are meant to outlast any single
                 project.
@@ -104,8 +150,8 @@
 
         <section class="section split" aria-labelledby="apply-heading">
           <div class="section-head">
-            <h2 id="apply-heading">Application.</h2>
-            <p class="note">Write plainly. Specifics carry more weight than claims.</p>
+            <h2 id="apply-heading" data-i18n="application">Application.</h2>
+            <p class="note" data-i18n="note">Write plainly. Specifics carry more weight than claims.</p>
           </div>
           <div class="section-body">
             <noscript>
@@ -115,9 +161,9 @@
             <div class="application" id="application">
               <form id="application-form" method="post" novalidate>
                 <fieldset class="field identity">
-                  <legend class="visually-hidden">Name and age</legend>
+                  <legend class="visually-hidden" data-i18n="identity">Name and age</legend>
                   <div class="subfield">
-                    <label for="name">Name</label>
+                    <label for="name" data-i18n="name">Name</label>
                     <input
                       id="name"
                       name="name"
@@ -132,7 +178,7 @@
                     <p class="field-error" id="name-error"></p>
                   </div>
                   <div class="subfield">
-                    <label for="age">Age</label>
+                    <label for="age" data-i18n="age">Age</label>
                     <input
                       id="age"
                       name="age"
@@ -149,43 +195,43 @@
                 </fieldset>
 
                 <div class="field">
-                  <label for="current">What are you currently building, learning, or thinking about seriously?</label>
+                  <label for="current" data-i18n="current">What are you currently building, learning, or thinking about seriously?</label>
                   <textarea id="current" name="current" rows="1" maxlength="5000" required aria-describedby="current-error"></textarea>
                   <p class="field-error" id="current-error"></p>
                 </div>
 
                 <div class="field">
-                  <label for="follow_through">Describe a time you started something and followed it through.</label>
+                  <label for="follow_through" data-i18n="followThrough">Describe a time you started something and followed it through.</label>
                   <textarea id="follow_through" name="follow_through" rows="1" maxlength="5000" required aria-describedby="follow_through-error"></textarea>
                   <p class="field-error" id="follow_through-error"></p>
                 </div>
 
                 <div class="field">
-                  <label for="disagreement">What do you disagree with that most people around you accept?</label>
+                  <label for="disagreement" data-i18n="disagreement">What do you disagree with that most people around you accept?</label>
                   <textarea id="disagreement" name="disagreement" rows="1" maxlength="5000" required aria-describedby="disagreement-error"></textarea>
                   <p class="field-error" id="disagreement-error"></p>
                 </div>
 
                 <div class="field">
-                  <label for="collaboration">What would you want to work on with a small group of strong people?</label>
+                  <label for="collaboration" data-i18n="collaboration">What would you want to work on with a small group of strong people?</label>
                   <textarea id="collaboration" name="collaboration" rows="1" maxlength="5000" required aria-describedby="collaboration-error"></textarea>
                   <p class="field-error" id="collaboration-error"></p>
                 </div>
 
                 <div class="field">
-                  <label for="other">Anything else (optional)</label>
+                  <label for="other" data-i18n="other">Anything else (optional)</label>
                   <textarea id="other" name="other" rows="1" maxlength="5000"></textarea>
                 </div>
 
                 <div class="actions">
-                  <button type="submit" id="submit">Submit application</button>
+                  <button type="submit" id="submit" data-i18n="submit">Submit application</button>
                   <p class="form-status" id="form-status" role="alert"></p>
                 </div>
               </form>
 
               <div class="confirmation" id="confirmation" tabindex="-1" hidden>
-                <h3>Application received.</h3>
-                <p>It will be read in full.</p>
+                <h3 data-i18n="received">Application received.</h3>
+                <p data-i18n="receivedText">It will be read in full.</p>
               </div>
             </div>
           </div>
@@ -193,7 +239,7 @@
       </main>
 
       <footer class="footer">
-        <p>Origin · Uzbekistan</p>
+        <p data-i18n="footer">Origin · Uzbekistan</p>
       </footer>
     </div>
   </body>

@@ -9,6 +9,56 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
+  /* ---------- Language ---------- */
+
+  const STORAGE_KEY = "origin-language";
+  const dictionaries = window.ORIGIN_I18N || {};
+  const LANGUAGES = ["ru", "en", "uz"].filter((code) => dictionaries[code]);
+  const isLanguage = (code) => LANGUAGES.includes(code);
+
+  function readLanguage() {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      return isLanguage(saved) ? saved : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveLanguage(code) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, code);
+    } catch (_) {
+      /* Storage is unavailable. The choice holds for this visit only. */
+    }
+  }
+
+  const savedLanguage = readLanguage();
+  let language = savedLanguage || "en";
+  let choosing = !savedLanguage && LANGUAGES.length > 0;
+  const t = (key, arg) => {
+    const entry = (dictionaries[language] || {})[key];
+    return typeof entry === "function" ? entry(arg) : entry || "";
+  };
+
+  const description = document.querySelector('meta[name="description"]');
+  const translated = document.querySelectorAll("[data-i18n]");
+  const labelled = document.querySelectorAll("[data-i18n-label]");
+  const switches = Array.from(document.querySelectorAll(".switch"));
+
+  function applyLanguage(code) {
+    if (!isLanguage(code)) return;
+    language = code;
+    root.lang = code;
+    document.title = t("title");
+    if (description) description.setAttribute("content", t("description"));
+    translated.forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+    labelled.forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nLabel)));
+    switches.forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.lang === code)));
+  }
+
   /* ---------- Wordmark ---------- */
 
   const wordmark = document.getElementById("wordmark");
@@ -23,7 +73,21 @@
   // Opacity of the black layer over the background, at the top and over content.
   const DIM_OPENING = 0.45;
   const DIM_CONTENT = 0.7;
+  const chooser = document.getElementById("chooser");
+  const switcher = document.getElementById("switcher");
   let geometry = null;
+  // How far the wordmark sits above centre to make room for the language choice.
+  let lift = 0;
+
+  function measureLift(rect) {
+    const gap = track.offsetTop - rect.bottom + 8;
+    const height = chooser.offsetHeight;
+    const below = window.innerHeight - rect.bottom;
+    const needed = gap + height + 32;
+    // Balance the group a little, and always keep the last option on screen.
+    const balance = (gap + height) * 0.3;
+    return Math.max(0, Math.min(rect.top - 16, Math.max(balance, needed - below)));
+  }
 
   function measure() {
     wordmark.style.transform = "none";
@@ -48,6 +112,10 @@
       // Without motion, switch before the content reaches the tagline.
       stillAt: Math.max(1, opening.offsetHeight - (track.offsetTop + track.offsetHeight) - 24),
     };
+    if (choosing) {
+      lift = measureLift(rect);
+      chooser.style.top = `${track.offsetTop + 8 - lift}px`;
+    }
     render();
   }
 
@@ -68,7 +136,7 @@
     const dim = lerp(DIM_OPENING, DIM_CONTENT, t).toFixed(3);
     if (backdrop.style.getPropertyValue("--dim") !== dim) backdrop.style.setProperty("--dim", dim);
     const x = dx * t;
-    const y = dy * t;
+    const y = dy * t - lift * (1 - t);
     const s = lerp(1, scale, t);
     wordmark.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${s})`;
 
@@ -84,15 +152,27 @@
     }
   }
 
-  const revealTimer = setTimeout(() => tagline.classList.add("is-visible"), 1200);
+  let revealTimer = 0;
+  let opened = false;
+
+  function reveal(scrolled) {
+    clearTimeout(revealTimer);
+    [tagline, switcher].forEach((el) => {
+      el.classList.add("is-visible");
+      if (scrolled) el.classList.add("is-scrolled");
+    });
+  }
+
+  function open(delay = 1200) {
+    opened = true;
+    if (window.scrollY > 0) reveal(true);
+    else revealTimer = setTimeout(() => reveal(false), delay);
+  }
 
   window.addEventListener(
     "scroll",
     () => {
-      if (window.scrollY > 0 && !tagline.classList.contains("is-visible")) {
-        clearTimeout(revealTimer);
-        tagline.classList.add("is-visible", "is-scrolled");
-      }
+      if (opened && window.scrollY > 0 && !tagline.classList.contains("is-visible")) reveal(true);
       render();
     },
     { passive: true }
@@ -103,6 +183,16 @@
   if (document.fonts) {
     document.fonts.ready.then(measure);
     document.fonts.addEventListener("loadingdone", measure);
+  }
+  if (choosing) {
+    root.classList.add("is-choosing");
+    window.scrollTo(0, 0);
+  } else {
+    root.classList.remove("is-choosing");
+    chooser.remove();
+    if (LANGUAGES.length) applyLanguage(language);
+    else switcher.remove();
+    open();
   }
   measure();
 
@@ -143,7 +233,7 @@
   window.addEventListener(
     "wheel",
     (event) => {
-      if (reduceMotion.matches || event.ctrlKey || event.defaultPrevented) return;
+      if (choosing || reduceMotion.matches || event.ctrlKey || event.defaultPrevented) return;
       if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
       if (window.visualViewport && window.visualViewport.scale > 1.01) return;
 
@@ -175,26 +265,49 @@
   const textareas = fields.filter((f) => f.tagName === "TEXTAREA");
   const TIMEOUT_MS = 15000;
   let sending = false;
+  // Messages are kept as translation keys, so they follow a change of language.
+  const errors = new Map();
+  let statusKey = "";
+  let statusCount = 0;
 
   function validate(field) {
     const value = field.value.trim();
     if (!field.required) return "";
     if (field.name === "age") {
-      if (!value) return "Required.";
+      if (!value) return "required";
       const age = Number(value);
-      if (!/^\d{1,3}$/.test(value) || age < 10 || age > 99) return "Enter a valid age.";
+      if (!/^\d{1,3}$/.test(value) || age < 10 || age > 99) return "invalidAge";
       return "";
     }
-    if (!value) return field.name === "name" ? "Required." : "An answer is required.";
+    if (!value) return field.name === "name" ? "required" : "answerRequired";
     return "";
   }
 
-  function setError(field, message) {
+  function setError(field, key) {
     const error = document.getElementById(`${field.id}-error`);
     if (!error) return;
-    error.textContent = message;
-    if (message) field.setAttribute("aria-invalid", "true");
-    else field.removeAttribute("aria-invalid");
+    error.textContent = key ? t(key) : "";
+    if (key) {
+      errors.set(field, key);
+      field.setAttribute("aria-invalid", "true");
+    } else {
+      errors.delete(field);
+      field.removeAttribute("aria-invalid");
+    }
+  }
+
+  function setStatus(key, count = 0) {
+    statusKey = key;
+    statusCount = count;
+    status.textContent = key ? t(key, count) : "";
+  }
+
+  function setSending(value) {
+    sending = value;
+    if (value) submit.setAttribute("aria-disabled", "true");
+    else submit.removeAttribute("aria-disabled");
+    submit.dataset.i18n = value ? "submitting" : "submit";
+    submit.textContent = t(submit.dataset.i18n);
   }
 
   function grow(textarea) {
@@ -209,7 +322,7 @@
     field.addEventListener("input", () => {
       if (field.tagName === "TEXTAREA") grow(field);
       if (field.hasAttribute("aria-invalid")) setError(field, validate(field));
-      if (!sending) status.textContent = "";
+      if (!sending) setStatus("");
     });
 
     if (field.tagName === "INPUT") {
@@ -237,6 +350,7 @@
     fields.forEach((field) => {
       data[field.name] = field.value.trim();
     });
+    data.language = language;
     return data;
   }
 
@@ -292,7 +406,7 @@
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (sending) return;
-    status.textContent = "";
+    setStatus("");
 
     const invalid = fields.filter((field) => {
       const message = validate(field);
@@ -308,30 +422,119 @@
         jumpTo(group.top + window.scrollY - Math.max(clear, window.innerHeight * 0.3));
       }
       first.focus({ preventScroll: true });
-      status.textContent =
-        invalid.length === 1
-          ? "One answer needs attention."
-          : `${invalid.length} answers need attention.`;
+      setStatus("attention", invalid.length);
       return;
     }
 
-    sending = true;
-    submit.setAttribute("aria-disabled", "true");
-    submit.textContent = "Submitting";
+    setSending(true);
 
     try {
       const endpoint = String(config.formEndpoint || "").trim();
       if (endpoint) await send(endpoint, collect());
       showConfirmation();
     } catch (error) {
-      status.textContent =
-        "Your application was not sent. Your answers are still here. Try again.";
+      setStatus("sendFailed");
       const bottom = status.getBoundingClientRect().bottom;
       if (bottom > window.innerHeight - 24) jumpTo(window.scrollY + bottom - window.innerHeight + 48);
     } finally {
-      sending = false;
-      submit.removeAttribute("aria-disabled");
-      submit.textContent = "Submit application";
+      setSending(false);
     }
   });
+
+  /* ---------- Entering the site and switching language ---------- */
+
+  const LEAVE_MS = 600;
+  const SETTLE_MS = 1200;
+
+  // Let the wordmark glide back to the centre of the screen.
+  function settle() {
+    const from = lift;
+    if (!from || reduceMotion.matches) {
+      lift = 0;
+      render();
+      return;
+    }
+    const start = performance.now();
+    const glide = (now) => {
+      const progress = clamp((now - start) / SETTLE_MS, 0, 1);
+      lift = from * (1 - easeInOut(progress));
+      render();
+      if (progress < 1) requestAnimationFrame(glide);
+    };
+    requestAnimationFrame(glide);
+  }
+
+  function enter(choice) {
+    if (!choosing) return;
+    choosing = false;
+    const code = choice.dataset.lang;
+    saveLanguage(code);
+    applyLanguage(code);
+
+    // The options are about to go, so hand focus to the heading above them.
+    wordmark.focus({ preventScroll: true });
+    choice.classList.add("is-chosen");
+    chooser.classList.add("is-leaving");
+    chooser.inert = true;
+    settle();
+
+    const wait = reduceMotion.matches ? 0 : LEAVE_MS;
+    setTimeout(() => {
+      chooser.remove();
+      root.classList.remove("is-choosing");
+      if ("scrollRestoration" in history) history.scrollRestoration = "auto";
+      growAll();
+      measure();
+      open(1200 - wait);
+    }, wait);
+  }
+
+  chooser.querySelectorAll(".choice").forEach((choice) => {
+    choice.addEventListener("click", () => enter(choice));
+  });
+
+  // Keep the passage being read in place when the text above it reflows.
+  const anchors = Array.from(
+    page.querySelectorAll(".principles li, h2, .traits div, .criteria, .operation, .field, .actions, .confirmation, .footer")
+  );
+
+  function findAnchor() {
+    if (window.scrollY <= 0) return null;
+    const line = band.offsetHeight;
+    let best = null;
+    let bestTop = Infinity;
+    anchors.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.height && rect.bottom > line && rect.top < bestTop) {
+        best = el;
+        bestTop = rect.top;
+      }
+    });
+    return best && { el: best, top: bestTop };
+  }
+
+  function fadeIn(el) {
+    if (reduceMotion.matches || !el.animate) return;
+    el.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 600, easing: "ease-out" });
+  }
+
+  function switchLanguage(code) {
+    if (code === language || !isLanguage(code)) return;
+    const anchor = findAnchor();
+    saveLanguage(code);
+    applyLanguage(code);
+    errors.forEach((key, field) => setError(field, key));
+    if (statusKey) setStatus(statusKey, statusCount);
+    growAll();
+    measure();
+    if (anchor) jumpTo(window.scrollY + anchor.el.getBoundingClientRect().top - anchor.top);
+    render();
+    fadeIn(page.querySelector("main"));
+    fadeIn(page.querySelector(".footer"));
+    if (tagline.classList.contains("is-visible")) fadeIn(tagline);
+  }
+
+  switches.forEach((el) => el.addEventListener("click", () => switchLanguage(el.dataset.lang)));
+
+  root.classList.remove("is-translating");
 })();

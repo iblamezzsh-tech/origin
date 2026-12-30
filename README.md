@@ -27,7 +27,7 @@ window.ORIGIN_CONFIG = {
 
 While `formEndpoint` is empty, the form runs in demonstration mode. It shows the confirmation and sends nothing. Set the endpoint before going live.
 
-The form sends a `POST` with these fields: `name`, `age`, `current`, `follow_through`, `disagreement`, `collaboration` and `other` (optional, may be empty).
+The form sends a `POST` with these fields: `name`, `age`, `current`, `follow_through`, `disagreement`, `collaboration`, `other` (optional, may be empty) and `language` (`ru`, `en` or `uz`, the language the page was in at submission).
 
 - `"json"` sends `application/json`, with `age` as a number.
 - `"form"` sends `application/x-www-form-urlencoded`, which suits most hosted form services.
@@ -35,6 +35,12 @@ The form sends a `POST` with these fields: `name`, `age`, `current`, `follow_thr
 Any `2xx` response counts as success, unless its JSON body contains `"ok": false` or `"success": false`. Errors and timeouts (15 seconds) show an inline message and keep the answers in place.
 
 If the endpoint is on another domain, it must allow cross-origin requests (CORS) from the site's domain. Everything in `config.js` is public, so do not put secrets there. Validate submissions on the server as well.
+
+## Languages
+
+The site is available in Russian, English and Uzbek. On the first visit the opening screen offers the three languages. The choice is saved in `localStorage` under `origin-language` (`ru`, `en` or `uz`), and later visits open directly in that language. The switch in the top-right corner changes it. Remove that key to see the first-visit screen again.
+
+All copy lives in `i18n.js`. Elements in `index.html` refer to its keys through `data-i18n` (text) and `data-i18n-label` (`aria-label`). The English text in `index.html` is the fallback without JavaScript, so keep it in step with the `en` entries. Uzbek copy uses U+02BB (ʻ) in oʻ and gʻ and U+02BC (ʼ) for the tutuq belgisi.
 
 ## Background
 
@@ -46,7 +52,8 @@ The animated background is an adaptation of ["Rounded Box - Matcap texture"](htt
 
 - `index.html`: page content and form
 - `styles.css`: layout, type and spacing
-- `script.js`: wordmark movement, background dimming, smooth scrolling and form handling
+- `i18n.js`: Russian, English and Uzbek copy
+- `script.js`: language choice, wordmark movement, background dimming, smooth scrolling and form handling
 - `background.js`: animated 3D background
 - `background/`: three.js r140 (bundled with `RoundedBoxGeometry`), the two Unsplash textures and license notices
 - `config.js`: form endpoint settings

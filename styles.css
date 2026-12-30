@@ -56,6 +56,7 @@
   --dock-top: 32px;
   --band: 84px;
   --fade: 28px;
+  --small: 13px;
 }
 
 *,
@@ -263,6 +264,168 @@ label {
   transition-duration: 0.6s;
 }
 
+.wordmark:focus {
+  outline: none;
+}
+
+/* Language choice. It sits under the wordmark, where the tagline follows. */
+
+.chooser,
+.switcher {
+  display: none;
+}
+
+.choice,
+.switch {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  letter-spacing: inherit;
+  text-shadow: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.4s ease, opacity 0.4s ease;
+}
+
+.choice:focus-visible,
+.switch:focus-visible {
+  outline: 1px solid var(--text);
+  outline-offset: 2px;
+}
+
+.is-choosing,
+.is-choosing body {
+  overflow: hidden;
+}
+
+.is-choosing .page > :not(.opening),
+.is-choosing .tagline-track,
+.is-translating .page > :not(.opening) {
+  visibility: hidden;
+}
+
+.is-choosing .chooser {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + var(--hero-size) * 0.5 + clamp(28px, 3.4vw, 48px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  row-gap: clamp(4px, 1.6svh, 16px);
+  font-size: clamp(17px, 1.4vw, 20px);
+  font-weight: 450;
+  line-height: 1.4;
+  letter-spacing: -0.005em;
+  text-shadow: 0 0 2px #000, 0 0 6px #000, 0 0 14px #000, 0 0 24px #000;
+  animation: appear 1.2s ease 0.3s backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.choice {
+  min-height: 44px;
+  padding: 8px 16px;
+  /* A change of tone reads as a change of opacity and keeps the shadow intact. */
+  color: #c4c4c4;
+}
+
+@media (hover: hover) {
+  .choice:hover {
+    color: var(--text);
+  }
+}
+
+.choice:focus-visible,
+.choice:active,
+.choice.is-chosen {
+  color: var(--text);
+}
+
+.chooser.is-leaving .choice {
+  pointer-events: none;
+  outline: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.chooser.is-leaving .choice.is-chosen {
+  opacity: 0;
+  transition: opacity 0.4s ease 0.2s;
+}
+
+/* Language switch, level with the docked wordmark. */
+
+.js:not(.is-choosing) .switcher {
+  position: absolute;
+  /* The padding extends each target; the text itself lines up with the page. */
+  right: calc(max(var(--gutter), (100% - 1240px) / 2) - 6px);
+  top: calc(var(--dock-top) + var(--dock-size) / 2 - 22px);
+  display: flex;
+  align-items: center;
+  height: 44px;
+  font-size: var(--small);
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--faint);
+  text-shadow: 0 0 2px #000, 0 0 6px #000, 0 0 14px #000;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+
+.js .switcher.is-visible {
+  opacity: 1;
+}
+
+.js .switcher.is-scrolled {
+  transition-duration: 0.6s;
+}
+
+.js .switcher:has(:focus-visible) {
+  opacity: 1;
+}
+
+.switcher:not(.is-visible) .switch {
+  pointer-events: none;
+}
+
+.switch {
+  min-width: 28px;
+  height: 44px;
+  padding: 0 6px;
+  color: #9a9a9a;
+}
+
+.switch[aria-pressed="true"] {
+  color: var(--text);
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .switch:hover {
+    color: var(--text);
+  }
+}
+
+.switch:focus-visible {
+  color: var(--text);
+  outline-offset: -6px;
+}
+
+.switcher span {
+  padding: 0 2px;
+}
+
 /* Principles. The hairline rule is the page's one structural element. */
 
 .principles ol {
@@ -282,6 +445,7 @@ label {
   font-weight: 500;
   line-height: 1.08;
   letter-spacing: -0.04em;
+  text-wrap: balance;
 }
 
 .principles li::after {
@@ -314,6 +478,12 @@ h2 {
   font-weight: 500;
   line-height: 1.05;
   letter-spacing: -0.04em;
+}
+
+h2,
+h3,
+.tagline {
+  text-wrap: balance;
 }
 
 h3 {
@@ -476,7 +646,7 @@ input:-webkit-autofill:focus {
   margin-top: 12px;
 }
 
-button {
+#submit {
   min-height: 54px;
   padding: 0 36px;
   border: 0;
@@ -496,17 +666,17 @@ button {
 }
 
 @media (hover: hover) {
-  button:hover {
+  #submit:hover {
     background: var(--accent-hover);
   }
 }
 
-button:focus-visible {
+#submit:focus-visible {
   outline: 1px solid var(--text);
   outline-offset: 4px;
 }
 
-button[aria-disabled="true"] {
+#submit[aria-disabled="true"] {
   cursor: progress;
   opacity: 0.6;
 }
@@ -533,7 +703,13 @@ noscript .form-status {
   display: none;
 }
 
-.confirmation h3 {
+.confirmation h2,
+h3,
+.tagline {
+  text-wrap: balance;
+}
+
+h3 {
   font-size: clamp(26px, 2.6vw, 36px);
   line-height: 1.15;
   letter-spacing: -0.035em;
@@ -550,7 +726,7 @@ noscript .form-status {
   margin-top: var(--section-gap);
   padding: 28px 0 max(36px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--rule);
-  font-size: 13px;
+  font-size: var(--small);
   line-height: 1.5;
   letter-spacing: 0;
   color: var(--faint);
@@ -640,7 +816,7 @@ noscript .form-status {
     font-size: 17px;
   }
 
-  button {
+  #submit {
     width: 100%;
   }
 
@@ -649,12 +825,30 @@ noscript .form-status {
   }
 }
 
+@media (max-height: 340px) {
+  .is-choosing .chooser {
+    row-gap: 0;
+  }
+
+  .choice {
+    min-height: 32px;
+    padding: 4px 16px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .is-choosing .chooser {
+    animation: none;
+  }
+
   .js .tagline,
+  .js:not(.is-choosing) .switcher,
+  .choice,
+  .switch,
   .backdrop,
   input,
   textarea,
-  button {
+  #submit {
     transition: none;
   }
 }
