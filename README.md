@@ -27,7 +27,7 @@ window.ORIGIN_CONFIG = {
 
 While `formEndpoint` is empty, the form runs in demonstration mode. It shows the confirmation and sends nothing. Set the endpoint before going live.
 
-The form sends a `POST` with these fields: `name`, `age`, `current`, `follow_through`, `disagreement`, `collaboration`, `other` (optional, may be empty) and `language` (`ru`, `en` or `uz`, the language the page was in at submission).
+The form sends a `POST` with these fields: `name`, `age`, `current`, `follow_through`, `disagreement`, `collaboration`, `contribution`, `changed_mind`, `weekly_availability`, `other` (optional, may be empty) and `language` (`ru`, `en` or `uz`, the language the page was in at submission).
 
 - `"json"` sends `application/json`, with `age` as a number.
 - `"form"` sends `application/x-www-form-urlencoded`, which suits most hosted form services.

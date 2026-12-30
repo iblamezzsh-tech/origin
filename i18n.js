@@ -48,6 +48,9 @@ window.ORIGIN_I18N = {
     followThrough: "Tell us about something you started and saw through to the end.",
     disagreement: "What do most people around you believe that you disagree with?",
     collaboration: "What would you want to work on with a few like-minded, capable people?",
+    contribution: "What can you contribute to a team?",
+    changedMind: "When did you last change your mind, and what made you do so?",
+    weeklyAvailability: "How much time can you commit to Origin each week?",
     other: "Anything else (optional)",
 
     submit: "Send application",
@@ -109,6 +112,9 @@ window.ORIGIN_I18N = {
     followThrough: "Расскажите о том, что вы начали и довели до конца.",
     disagreement: "С каким убеждением большинства окружающих вы не согласны?",
     collaboration: "Над чем вы хотели бы работать вместе с несколькими близкими по духу и способными людьми?",
+    contribution: "Что вы можете привнести в команду?",
+    changedMind: "Когда вы в последний раз меняли своё мнение и что вас к этому подтолкнуло?",
+    weeklyAvailability: "Сколько времени в неделю вы готовы уделять Origin?",
     other: "Что-то ещё (необязательно)",
 
     submit: "Отправить заявку",
@@ -176,6 +182,9 @@ window.ORIGIN_I18N = {
     followThrough: "Oʻzingiz boshlab, oxiriga yetkazgan bir ishingiz haqida yozing.",
     disagreement: "Atrofingizdagi koʻpchilik ishonadigan, lekin siz qoʻshilmaydigan fikr qaysi?",
     collaboration: "Bir nechta fikrdosh va salohiyatli inson bilan nima ustida ishlashni xohlardingiz?",
+    contribution: "Siz jamoaga qanday hissa qoʻsha olasiz?",
+    changedMind: "Oxirgi marta qachon oʻz fikringizni oʻzgartirgansiz va bunga nima sabab boʻlgan?",
+    weeklyAvailability: "Origin uchun haftasiga qancha vaqt ajrata olasiz?",
     other: "Yana biror gap (ixtiyoriy)",
 
     submit: "Arizani yuborish",
