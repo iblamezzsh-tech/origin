@@ -16,8 +16,13 @@
   const band = document.getElementById("masthead-band");
   const tagline = document.getElementById("tagline");
   const track = document.getElementById("tagline-track");
+  const page = document.querySelector(".page");
+  const backdrop = document.getElementById("backdrop");
   // Share of the first screen scrolled before the wordmark is fully docked.
   const DOCK_DISTANCE = 0.75;
+  // Opacity of the black layer over the background, at the top and over content.
+  const DIM_OPENING = 0.45;
+  const DIM_CONTENT = 0.7;
   let geometry = null;
 
   function measure() {
@@ -27,6 +32,7 @@
     const rootStyles = getComputedStyle(root);
     const dockSize = parseFloat(rootStyles.getPropertyValue("--dock-size"));
     const dockTop = parseFloat(rootStyles.getPropertyValue("--dock-top"));
+    const fade = parseFloat(rootStyles.getPropertyValue("--fade"));
 
     geometry = {
       dx: opening.getBoundingClientRect().left - rect.left,
@@ -35,7 +41,10 @@
       height: rect.height,
       scale: dockSize / fontSize,
       distance: opening.offsetHeight * DOCK_DISTANCE,
-      overAt: opening.offsetHeight - band.offsetHeight,
+      // Content is fully hidden behind the wordmark and fades in below it.
+      cut: band.offsetHeight - fade / 2,
+      // Switch the mask on well before the content reaches that line.
+      overAt: opening.offsetHeight - band.offsetHeight - 200,
       // Without motion, switch before the content reaches the tagline.
       stillAt: Math.max(1, opening.offsetHeight - (track.offsetTop + track.offsetHeight) - 24),
     };
@@ -44,11 +53,20 @@
 
   function render() {
     if (!geometry) return;
-    const { dx, dy, width, height, scale, distance, overAt, stillAt } = geometry;
-    band.classList.toggle("is-over", window.scrollY > overAt);
+    const { dx, dy, width, height, scale, distance, cut, overAt, stillAt } = geometry;
     const raw = clamp(window.scrollY / distance, 0, 1);
     const still = reduceMotion.matches;
     const t = still ? (window.scrollY < stillAt ? 0 : 1) : easeInOut(raw);
+
+    const under = window.scrollY > overAt;
+    page.classList.toggle("is-under", under);
+    if (under) {
+      const maskAt = `0 ${window.scrollY + cut}px`;
+      page.style.webkitMaskPosition = maskAt;
+      page.style.maskPosition = maskAt;
+    }
+    const dim = lerp(DIM_OPENING, DIM_CONTENT, t).toFixed(3);
+    if (backdrop.style.getPropertyValue("--dim") !== dim) backdrop.style.setProperty("--dim", dim);
     const x = dx * t;
     const y = dy * t;
     const s = lerp(1, scale, t);

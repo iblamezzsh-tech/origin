@@ -38,10 +38,10 @@
 :root {
   --bg: #000000;
   --text: #f5f5f5;
-  --muted: #a0a0a0;
-  --faint: #858585;
-  --rule: #262626;
-  --line: #5e5e5e;
+  --muted: #bdbdbd;
+  --faint: #ababab;
+  --rule: rgba(255, 255, 255, 0.16);
+  --line: rgba(255, 255, 255, 0.45);
   --accent: #e4dccb;
   --accent-hover: #f0e9db;
 
@@ -55,6 +55,7 @@
   --dock-size: 20px;
   --dock-top: 32px;
   --band: 84px;
+  --fade: 28px;
 }
 
 *,
@@ -127,6 +128,49 @@ label {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+  text-shadow: 0 0 0.12em rgba(0, 0, 0, 0.8), 0 0 0.4em rgba(0, 0, 0, 0.6);
+}
+
+/* Animated background, fixed behind the page. */
+
+.backdrop {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: -1;
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.backdrop.is-ready {
+  opacity: 1;
+}
+
+.backdrop canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Plain dimming layer. It deepens as the content scrolls into view. */
+.backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #000000;
+  opacity: var(--dim, 0.45);
+}
+
+.masthead,
+.page {
+  text-shadow: 0 0 12px rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.7);
+}
+
+::selection {
+  text-shadow: none;
 }
 
 .page {
@@ -157,30 +201,23 @@ label {
   z-index: 10;
 }
 
-/* Solid ground behind the docked wordmark, so content passes beneath it. */
+/* Clear zone behind the docked wordmark. The band itself stays transparent;
+   content scrolling into it fades out, so the background shows through. */
 .masthead-band {
   position: absolute;
   inset: 0 0 auto 0;
   height: var(--band);
-  background: var(--bg);
 }
 
-.masthead-band::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  max-width: 1240px;
-  width: calc(100% - 2 * var(--gutter));
-  height: 1px;
-  margin: 0 auto;
-  background: var(--rule);
-  opacity: 0;
-}
-
-.masthead-band.is-over::after {
-  opacity: 1;
+.js .page.is-under {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade));
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade));
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-position: 0 0;
+  mask-position: 0 0;
 }
 
 .wordmark {
@@ -192,6 +229,7 @@ label {
   letter-spacing: -0.055em;
   padding-right: 0.055em;
   white-space: nowrap;
+  text-shadow: 0 0 0.12em rgba(0, 0, 0, 0.8), 0 0 0.4em rgba(0, 0, 0, 0.6);
 }
 
 .tagline-track {
@@ -208,7 +246,8 @@ label {
   font-weight: 450;
   line-height: 1.4;
   letter-spacing: -0.005em;
-  color: var(--muted);
+  color: #d0d0d0;
+  text-shadow: 0 0 2px #000, 0 0 6px #000, 0 0 14px #000, 0 0 24px #000;
 }
 
 .js .tagline {
@@ -444,6 +483,7 @@ button {
   border-radius: 2px;
   background: var(--accent);
   color: var(--bg);
+  text-shadow: none;
   font: inherit;
   font-size: 15px;
   font-weight: 550;
@@ -611,6 +651,7 @@ noscript .form-status {
 
 @media (prefers-reduced-motion: reduce) {
   .js .tagline,
+  .backdrop,
   input,
   textarea,
   button {

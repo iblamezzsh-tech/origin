@@ -13,8 +13,14 @@
     <script>document.documentElement.classList.add("js");</script>
     <script src="config.js" defer></script>
     <script src="script.js" defer></script>
+    <script src="background.js" type="module"></script>
   </head>
   <body>
+    <!-- Background: "Rounded Box - Matcap texture" by Victor Vergara — https://codepen.io/vcomics/pen/JjpgBwY (MIT) -->
+    <div class="backdrop" id="backdrop" aria-hidden="true">
+      <canvas></canvas>
+    </div>
+
     <header class="masthead">
       <div class="masthead-band" id="masthead-band"></div>
       <h1 class="wordmark" id="wordmark">Origin</h1>
