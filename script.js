@@ -12,38 +12,61 @@
   /* ---------- Wordmark ---------- */
 
   const wordmark = document.getElementById("wordmark");
-  const intro = document.getElementById("intro");
+  const opening = document.getElementById("opening");
+  const band = document.getElementById("masthead-band");
   const tagline = document.getElementById("tagline");
   const track = document.getElementById("tagline-track");
+  const page = document.querySelector(".page");
+  const backdrop = document.getElementById("backdrop");
+  // Share of the first screen scrolled before the wordmark is fully docked.
+  const DOCK_DISTANCE = 0.75;
+  // Opacity of the black layer over the background, at the top and over content.
+  const DIM_OPENING = 0.45;
+  const DIM_CONTENT = 0.7;
   let geometry = null;
 
   function measure() {
     wordmark.style.transform = "none";
-    track.style.transform = "none";
     const rect = wordmark.getBoundingClientRect();
-    const rootStyles = getComputedStyle(root);
     const fontSize = parseFloat(getComputedStyle(wordmark).fontSize);
+    const rootStyles = getComputedStyle(root);
     const dockSize = parseFloat(rootStyles.getPropertyValue("--dock-size"));
     const dockTop = parseFloat(rootStyles.getPropertyValue("--dock-top"));
-    const dockLeft = parseFloat(getComputedStyle(document.querySelector(".statements")).paddingLeft);
+    const fade = parseFloat(rootStyles.getPropertyValue("--fade"));
 
     geometry = {
-      dx: dockLeft - rect.left,
+      dx: opening.getBoundingClientRect().left - rect.left,
       dy: dockTop - rect.top,
       width: rect.width,
       height: rect.height,
       scale: dockSize / fontSize,
-      distance: intro.offsetHeight,
+      distance: opening.offsetHeight * DOCK_DISTANCE,
+      // Content is fully hidden behind the wordmark and fades in below it.
+      cut: band.offsetHeight - fade / 2,
+      // Switch the mask on well before the content reaches that line.
+      overAt: opening.offsetHeight - band.offsetHeight - 200,
+      // Without motion, switch before the content reaches the tagline.
+      stillAt: Math.max(1, opening.offsetHeight - (track.offsetTop + track.offsetHeight) - 24),
     };
     render();
   }
 
   function render() {
     if (!geometry) return;
-    const { dx, dy, width, height, scale, distance } = geometry;
+    const { dx, dy, width, height, scale, distance, cut, overAt, stillAt } = geometry;
     const raw = clamp(window.scrollY / distance, 0, 1);
     const still = reduceMotion.matches;
-    const t = still ? (raw < 0.5 ? 0 : 1) : easeInOut(raw);
+    const t = still ? (window.scrollY < stillAt ? 0 : 1) : easeInOut(raw);
+
+    const under = window.scrollY > overAt;
+    page.classList.toggle("is-under", under);
+    if (under) {
+      const maskAt = `0 ${window.scrollY + cut}px`;
+      page.style.webkitMaskPosition = maskAt;
+      page.style.maskPosition = maskAt;
+    }
+    const dim = lerp(DIM_OPENING, DIM_CONTENT, t).toFixed(3);
+    if (backdrop.style.getPropertyValue("--dim") !== dim) backdrop.style.setProperty("--dim", dim);
     const x = dx * t;
     const y = dy * t;
     const s = lerp(1, scale, t);
@@ -61,7 +84,7 @@
     }
   }
 
-  const revealTimer = setTimeout(() => tagline.classList.add("is-visible"), 1800);
+  const revealTimer = setTimeout(() => tagline.classList.add("is-visible"), 1200);
 
   window.addEventListener(
     "scroll",
@@ -83,10 +106,10 @@
   }
   measure();
 
-  /* ---------- Smooth, slow wheel scrolling ---------- */
+  /* ---------- Smooth, deliberate wheel scrolling ---------- */
 
-  const SPEED = 0.7; // share of each wheel movement that is applied
-  const EASE = 0.075; // share of the remaining distance covered per 60 Hz frame
+  const SPEED = 0.85; // share of each wheel movement that is applied
+  const EASE = 0.085; // share of the remaining distance covered per 60 Hz frame
   let target = window.scrollY;
   let current = target;
   let frame = 0;
@@ -259,8 +282,9 @@
     // Bring the confirmation into view if the top of the form was off screen.
     const section = container.closest(".section");
     const top = section.getBoundingClientRect().top;
-    if (top < 80 || top > window.innerHeight * 0.6) {
-      jumpTo(top + window.scrollY - window.innerHeight * 0.35);
+    const clear = band.offsetHeight + 24;
+    if (top < clear || top > window.innerHeight * 0.6) {
+      jumpTo(top + window.scrollY - Math.max(clear, window.innerHeight * 0.2));
     }
     confirmation.focus({ preventScroll: true });
   }
@@ -279,8 +303,9 @@
     if (invalid.length) {
       const first = invalid[0];
       const group = first.closest(".field").getBoundingClientRect();
-      if (group.top < 120 || group.bottom > window.innerHeight - 24) {
-        jumpTo(group.top + window.scrollY - window.innerHeight * 0.3);
+      const clear = band.offsetHeight + 24;
+      if (group.top < clear || group.bottom > window.innerHeight - 24) {
+        jumpTo(group.top + window.scrollY - Math.max(clear, window.innerHeight * 0.3));
       }
       first.focus({ preventScroll: true });
       status.textContent =
