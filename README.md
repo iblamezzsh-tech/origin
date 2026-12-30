@@ -40,6 +40,6 @@ If the endpoint is on another domain, it must allow cross-origin requests (CORS)
 
 - `index.html`: page content and form
 - `styles.css`: layout, type and spacing
-- `script.js`: smooth scrolling and form handling
+- `script.js`: wordmark movement, smooth scrolling and form handling
 - `config.js`: form endpoint settings
 - `fonts/`: self-hosted Inter, under the SIL Open Font License
