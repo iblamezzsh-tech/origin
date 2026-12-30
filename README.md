@@ -58,3 +58,6 @@ The animated background is an adaptation of ["Rounded Box - Matcap texture"](htt
 - `background/`: three.js r140 (bundled with `RoundedBoxGeometry`), the two Unsplash textures and license notices
 - `config.js`: form endpoint settings
 - `fonts/`: self-hosted Inter, under the SIL Open Font License
+- `favicon.ico`: browser tab icon (16, 32 and 48 px)
+- `favicon-32x32.png`: PNG version of the browser tab icon
+- `apple-touch-icon.png`: 180 px home screen icon for iOS
