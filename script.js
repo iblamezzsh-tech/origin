@@ -19,7 +19,6 @@
 
   function measure() {
     wordmark.style.transform = "none";
-    track.style.transform = "none";
     const rect = wordmark.getBoundingClientRect();
     const rootStyles = getComputedStyle(root);
     const fontSize = parseFloat(getComputedStyle(wordmark).fontSize);
@@ -30,8 +29,6 @@
     geometry = {
       dx: dockLeft - rect.left,
       dy: dockTop - rect.top,
-      width: rect.width,
-      height: rect.height,
       scale: dockSize / fontSize,
       distance: intro.offsetHeight,
     };
@@ -40,7 +37,7 @@
 
   function render() {
     if (!geometry) return;
-    const { dx, dy, width, height, scale, distance } = geometry;
+    const { dx, dy, scale, distance } = geometry;
     const raw = clamp(window.scrollY / distance, 0, 1);
     const still = reduceMotion.matches;
     const t = still ? (raw < 0.5 ? 0 : 1) : easeInOut(raw);
@@ -49,19 +46,13 @@
     const s = lerp(1, scale, t);
     wordmark.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${s})`;
 
-    // The tagline stays just below the wordmark and clears early in the scroll.
-    if (still) {
-      track.style.transform = "none";
-      track.style.opacity = t ? "0" : "1";
-    } else {
-      const tx = x - (width * (1 - s)) / 2;
-      const ty = y - height * (1 - s);
-      track.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
-      track.style.opacity = String(1 - clamp((raw - 0.15) / 0.25, 0, 1));
-    }
+    // The tagline holds still and clears as the wordmark moves away.
+    track.style.opacity = still
+      ? (t ? "0" : "1")
+      : String(1 - clamp((raw - 0.15) / 0.35, 0, 1));
   }
 
-  const revealTimer = setTimeout(() => tagline.classList.add("is-visible"), 1800);
+  const revealTimer = setTimeout(() => tagline.classList.add("is-visible"), 1200);
 
   window.addEventListener(
     "scroll",
@@ -178,7 +169,7 @@
     if (form.hidden) return;
     const y = window.scrollY;
     textarea.style.height = "auto";
-    textarea.style.height = `${textarea.scrollHeight + 2}px`;
+    textarea.style.height = `${textarea.scrollHeight + 1}px`;
     if (window.scrollY !== y) window.scrollTo(0, y);
   }
 
