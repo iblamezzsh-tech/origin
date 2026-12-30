@@ -58,3 +58,7 @@ The animated background is an adaptation of ["Rounded Box - Matcap texture"](htt
 - `background/`: three.js r140 (bundled with `RoundedBoxGeometry`), the two Unsplash textures and license notices
 - `config.js`: form endpoint settings
 - `fonts/`: self-hosted Inter, under the SIL Open Font License
+- `favicon.svg`: browser tab icon on a transparent background, white in dark mode and dark in light mode
+- `favicon.ico`: fallback tab icon (16, 32 and 48 px) in grey on a transparent background. Keep `sizes="32x32"` on its link in `index.html`, or Chrome uses it in place of the SVG
+- `favicon-32x32.png`: PNG fallback tab icon, in the same grey
+- `apple-touch-icon.png`: 180 px home screen icon for iOS, on black
