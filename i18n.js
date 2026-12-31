@@ -14,7 +14,8 @@ window.ORIGIN_I18N = {
     principle3: "We stay in each other's lives.",
     principle4: "Ideas become real.",
 
-    who: "Who belongs here.",
+    who: "Who belongs here",
+    belonging: "Origin is for young builders, roughly 16 to 24. Every application is read in full.",
     curiosity: "Curiosity.",
     curiosityText: "You keep exploring a question even when nobody asks you to.",
     independence: "Your own perspective.",
@@ -28,22 +29,23 @@ window.ORIGIN_I18N = {
     criteria:
       "We don't select people based on degrees, university rankings, certificates or financial background.",
 
-    how: "How it works.",
-    conversations: "Conversations.",
+    how: "How it works",
+    conversations: "Conversations",
     conversationsText:
       "A few of us meet privately to talk about what we're working on, thinking through or struggling with. We speak openly and honestly. What's shared here stays here.",
-    projects: "Projects.",
+    projects: "Projects",
     projectsText:
       "When we find something worth building together, we do it. We judge projects by what actually comes out of them.",
-    development: "Learning from each other.",
+    development: "Learning from each other",
     developmentText:
       "People who know your work give honest feedback, share what they know and help you move forward. These relationships should outlast any single project.",
 
-    application: "Apply.",
+    application: "Apply",
     note: "Keep it simple. Specific examples matter more than big claims.",
     identity: "Name and age",
     name: "Name",
     age: "Age",
+    ageRange: "16–24",
     current: "What are you building, learning or seriously thinking about right now?",
     followThrough: "Tell us about something you started and saw through to the end.",
     disagreement: "What do most people around you believe that you disagree with?",
@@ -53,16 +55,18 @@ window.ORIGIN_I18N = {
     weeklyAvailability: "How much time can you commit to Origin each week?",
     other: "Anything else (optional)",
 
+    draftNote: "Your draft is saved automatically on this device.",
     saveForNow: "Save for now",
     draftSaved: "Saved.",
     submit: "Send application",
     submitting: "Sending",
     required: "Required.",
     invalidAge: "Enter a valid age.",
+    ageRangeError: "Origin is for ages 16 to 24.",
     answerRequired: "An answer is required.",
     attention: (n) => (n === 1 ? "One answer needs attention." : `${n} answers need attention.`),
-    sendFailed: "Your application was not sent. Please contact support via Telegram: @Shoxruxbekovich",
-    received: "Your application is in.",
+    sendFailed: "Your application was not sent. Please try again.",
+    received: "Your application is in",
     receivedText: "We'll read it carefully.",
 
     footer: "Origin · Uzbekistan",
@@ -81,6 +85,7 @@ window.ORIGIN_I18N = {
     principle4: "Идеи воплощаются в жизнь.",
 
     who: "Кому здесь место.",
+    belonging: "Origin — для молодых людей, которые создают своё, примерно от 16 до 24 лет. Каждую заявку мы читаем целиком.",
     curiosity: "Любопытство.",
     curiosityText: "Вы продолжаете разбираться в вопросе, даже когда вас об этом никто не просит.",
     independence: "Собственное мнение.",
@@ -110,6 +115,7 @@ window.ORIGIN_I18N = {
     identity: "Имя и возраст",
     name: "Имя",
     age: "Возраст",
+    ageRange: "16–24",
     current: "Над чем вы сейчас работаете, чему учитесь или о чём серьёзно размышляете?",
     followThrough: "Расскажите о том, что вы начали и довели до конца.",
     disagreement: "С каким убеждением большинства окружающих вы не согласны?",
@@ -119,12 +125,14 @@ window.ORIGIN_I18N = {
     weeklyAvailability: "Сколько времени в неделю вы готовы уделять Origin?",
     other: "Что-то ещё (необязательно)",
 
+    draftNote: "Черновик сохраняется на этом устройстве автоматически.",
     saveForNow: "Сохранить на потом",
     draftSaved: "Сохранено.",
     submit: "Отправить заявку",
     submitting: "Отправляем",
     required: "Заполните поле.",
     invalidAge: "Проверьте возраст.",
+    ageRangeError: "Origin рассчитан на возраст от 16 до 24 лет.",
     answerRequired: "Нужен ответ.",
     attention: (n) => {
       if (n === 1) return "Один ответ требует внимания.";
@@ -133,7 +141,7 @@ window.ORIGIN_I18N = {
       if (form === "few") return `${n} ответа требуют внимания.`;
       return `${n} ответов требуют внимания.`;
     },
-    sendFailed: "Заявка не отправлена. Пожалуйста, свяжитесь с поддержкой в Telegram: @Shoxruxbekovich",
+    sendFailed: "Заявка не отправлена. Попробуйте ещё раз.",
     received: "Ваша заявка получена.",
     receivedText: "Мы внимательно её прочитаем.",
 
@@ -141,10 +149,10 @@ window.ORIGIN_I18N = {
   },
 
   uz: {
-    title: "Origin · Oʻz gʻoyalari ustida ishlab, nimadir yaratadigan odamlarning yopiq davrasi",
-    description: "Origin — oʻz gʻoyalari ustida ishlab, nimadir yaratadigan odamlarning yopiq davrasi.",
+    title: "Origin · Yaratadigan odamlarning yopiq davrasi",
+    description: "Origin — yaratadigan odamlarning yopiq davrasi.",
     language: "Til",
-    tagline: "Oʻz gʻoyalari ustida ishlab, nimadir yaratadigan odamlarning yopiq davrasi.",
+    tagline: "Yaratadigan odamlarning yopiq davrasi.",
 
     principles: "Tamoyillar",
     principle1: "Ataylab kichik davramiz.",
@@ -153,6 +161,7 @@ window.ORIGIN_I18N = {
     principle4: "Gʻoyalar amalga oshadi.",
 
     who: "Bu yerga kimlar mos keladi?",
+    belonging: "Origin — taxminan 16–24 yoshdagi yosh yaratuvchilar uchun. Har bir ariza toʻliq oʻqiladi.",
     curiosity: "Qiziquvchanlik.",
     curiosityText: "Hech kim soʻramasa ham, biror savolga javob izlashda davom etasiz.",
     independence: "Mustaqil fikr.",
@@ -182,6 +191,7 @@ window.ORIGIN_I18N = {
     identity: "Ism va yosh",
     name: "Ism",
     age: "Yosh",
+    ageRange: "16–24",
     current: "Hozir nima ustida ishlayapsiz, nimani oʻrganyapsiz yoki nima haqida jiddiy oʻylayapsiz?",
     followThrough: "Oʻzingiz boshlab, oxiriga yetkazgan bir ishingiz haqida yozing.",
     disagreement: "Atrofingizdagi koʻpchilik ishonadigan, lekin siz qoʻshilmaydigan fikr qaysi?",
@@ -191,15 +201,17 @@ window.ORIGIN_I18N = {
     weeklyAvailability: "Origin uchun haftasiga qancha vaqt ajrata olasiz?",
     other: "Yana biror gap (ixtiyoriy)",
 
+    draftNote: "Qoralama shu qurilmada avtomatik saqlanadi.",
     saveForNow: "Hozircha saqlash",
     draftSaved: "Saqlandi.",
     submit: "Arizani yuborish",
     submitting: "Yuborilmoqda",
-    required: "Toʼldirish shart.",
+    required: "Toʻldirish shart.",
     invalidAge: "Yoshni tekshiring.",
+    ageRangeError: "Origin 16–24 yosh uchun.",
     answerRequired: "Javob yozish shart.",
     attention: (n) => (n === 1 ? "Bitta javobni tekshiring." : `${n} ta javobni tekshiring.`),
-    sendFailed: "Arizangiz yuborilmadi. Iltimos, Telegram orqali murojaat qiling: @Shoxruxbekovich",
+    sendFailed: "Arizangiz yuborilmadi. Qayta urinib koʻring.",
     received: "Arizangiz qabul qilindi.",
     receivedText: "Uni diqqat bilan oʻqib chiqamiz.",
 
