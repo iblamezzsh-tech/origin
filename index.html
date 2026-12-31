@@ -19,7 +19,28 @@
         var saved = null;
         try {
           saved = window.localStorage.getItem("origin-language");
-        } catch (e) {}
+          // A saved draft can carry the language of an unfinished application.
+          if (saved !== "ru" && saved !== "en" && saved !== "uz") {
+            saved = null;
+            var raw = window.localStorage.getItem("origin-application-draft");
+            if (raw) {
+              var draft = JSON.parse(raw);
+              if (
+                draft &&
+                typeof draft === "object" &&
+                !Array.isArray(draft) &&
+                draft.answers &&
+                typeof draft.answers === "object" &&
+                !Array.isArray(draft.answers) &&
+                (draft.language === "ru" || draft.language === "en" || draft.language === "uz")
+              ) {
+                saved = draft.language;
+              }
+            }
+          }
+        } catch (e) {
+          saved = null;
+        }
         root.classList.add("js");
         if (saved === "ru" || saved === "en" || saved === "uz") {
           root.lang = saved;
@@ -246,6 +267,10 @@
                 </div>
 
                 <div class="actions">
+                  <div class="save-row">
+                    <button type="button" id="save-draft" data-i18n="saveForNow">Save for now</button>
+                    <p class="draft-saved" id="draft-saved" role="status"></p>
+                  </div>
                   <button type="submit" id="submit" data-i18n="submit">Send application</button>
                   <p class="form-status" id="form-status" role="alert"></p>
                 </div>

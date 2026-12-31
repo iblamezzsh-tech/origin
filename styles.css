@@ -646,6 +646,58 @@ input:-webkit-autofill:focus {
   margin-top: 12px;
 }
 
+.save-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 4px;
+  margin-bottom: 16px;
+}
+
+#save-draft {
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  text-shadow: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 450;
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.4s ease, opacity 0.4s ease;
+}
+
+@media (hover: hover) {
+  #save-draft:hover {
+    color: var(--muted);
+  }
+}
+
+#save-draft:focus-visible {
+  outline: 1px solid var(--text);
+  outline-offset: 4px;
+}
+
+.draft-saved {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.draft-saved:empty {
+  margin: 0;
+}
+
 #submit {
   min-height: 54px;
   padding: 0 36px;
@@ -848,6 +900,7 @@ h3 {
   .backdrop,
   input,
   textarea,
+  #save-draft,
   #submit {
     transition: none;
   }
