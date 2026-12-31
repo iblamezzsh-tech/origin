@@ -44,7 +44,7 @@ All copy lives in `i18n.js`. Elements in `index.html` refer to its keys through 
 
 ## Draft
 
-The form keeps an unfinished application in `localStorage` under `origin-application-draft`, separate from `origin-language`. The draft stores every answer, the current language and the time it was saved. Answers are written automatically as they are typed (after a short pause) and again when the page is left. **Save for now** does the same at once and shows a short confirmation beside the button.
+The form keeps an unfinished application in `localStorage` under `origin-application-draft`, separate from `origin-language`. The draft stores every answer, the current language and the time it was saved. Answers are written automatically as they are typed (after a short pause) and again when the page is left. **Save for now** sits beside **Send application** and does the same at once. A short confirmation appears under the buttons.
 
 On a later visit the saved answers are restored and, after the opening, the form is brought into view so the applicant can continue. A refresh restores the answers and leaves the browser's scroll position as it was. If the language was not already chosen, a valid language on the draft opens the site the way a returning visitor's saved choice does. If the applicant still has to pick a language, the restored answers are waiting once they enter. The draft is cleared only after a successful submission.
 

@@ -646,38 +646,37 @@ input:-webkit-autofill:focus {
   margin-top: 12px;
 }
 
-.save-row {
+.action-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  column-gap: 16px;
-  row-gap: 4px;
-  margin-bottom: 16px;
+  align-items: stretch;
+  gap: 12px;
 }
 
 #save-draft {
-  min-height: 44px;
+  min-height: 54px;
   margin: 0;
-  padding: 8px 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
+  padding: 0 28px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: transparent;
   color: var(--text);
-  text-shadow: inherit;
+  text-shadow: none;
   font: inherit;
   font-size: 15px;
   font-weight: 450;
   letter-spacing: -0.005em;
+  white-space: nowrap;
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
   -webkit-tap-highlight-color: transparent;
-  transition: color 0.4s ease, opacity 0.4s ease;
+  transition: border-color 0.4s ease, color 0.4s ease;
 }
 
 @media (hover: hover) {
   #save-draft:hover {
-    color: var(--muted);
+    border-color: var(--text);
   }
 }
 
@@ -687,7 +686,8 @@ input:-webkit-autofill:focus {
 }
 
 .draft-saved {
-  margin: 0;
+  min-height: 1.5em;
+  margin: 12px 0 0;
   font-size: 15px;
   line-height: 1.5;
   letter-spacing: 0;
@@ -695,7 +695,7 @@ input:-webkit-autofill:focus {
 }
 
 .draft-saved:empty {
-  margin: 0;
+  margin: 12px 0 0;
 }
 
 #submit {
@@ -710,6 +710,7 @@ input:-webkit-autofill:focus {
   font-size: 15px;
   font-weight: 550;
   letter-spacing: -0.005em;
+  white-space: nowrap;
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
@@ -868,6 +869,11 @@ h3 {
     font-size: 17px;
   }
 
+  .action-row {
+    flex-direction: column;
+  }
+
+  #save-draft,
   #submit {
     width: 100%;
   }
