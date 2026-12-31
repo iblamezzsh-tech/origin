@@ -59,7 +59,7 @@ window.ORIGIN_I18N = {
     invalidAge: "Enter a valid age.",
     answerRequired: "An answer is required.",
     attention: (n) => (n === 1 ? "One answer needs attention." : `${n} answers need attention.`),
-    sendFailed: "Your application was not sent. Your answers are still here. Try again.",
+    sendFailed: "Your application was not sent. Please contact support via Telegram: @Shoxruxbekovich",
     received: "Your application is in.",
     receivedText: "We'll read it carefully.",
 
@@ -129,7 +129,7 @@ window.ORIGIN_I18N = {
       if (form === "few") return `${n} ответа требуют внимания.`;
       return `${n} ответов требуют внимания.`;
     },
-    sendFailed: "Заявка не отправлена. Ваши ответы остались на месте. Попробуйте ещё раз.",
+    sendFailed: "Заявка не отправлена. Пожалуйста, свяжитесь с поддержкой в Telegram: @Shoxruxbekovich",
     received: "Ваша заявка получена.",
     receivedText: "Мы внимательно её прочитаем.",
 
@@ -189,11 +189,11 @@ window.ORIGIN_I18N = {
 
     submit: "Arizani yuborish",
     submitting: "Yuborilmoqda",
-    required: "Toʻldirish shart.",
+    required: "Toʼldirish shart.",
     invalidAge: "Yoshni tekshiring.",
     answerRequired: "Javob yozish shart.",
     attention: (n) => (n === 1 ? "Bitta javobni tekshiring." : `${n} ta javobni tekshiring.`),
-    sendFailed: "Arizangiz yuborilmadi. Javoblaringiz joyida turibdi. Qayta urinib koʻring.",
+    sendFailed: "Arizangiz yuborilmadi. Iltimos, Telegram orqali murojaat qiling: @Shoxruxbekovich",
     received: "Arizangiz qabul qilindi.",
     receivedText: "Uni diqqat bilan oʻqib chiqamiz.",
 

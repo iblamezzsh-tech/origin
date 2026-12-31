@@ -373,16 +373,16 @@
       });
       if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
 
-      // Some form services report a rejection inside a 200 response.
       const text = await response.text();
       let result = null;
       try {
         result = JSON.parse(text);
       } catch (_) {
-        /* A non-JSON body with a 2xx status counts as success. */
+        /* Non-JSON response is not a clear success. */
       }
-      if (result && (result.ok === false || result.success === false || result.success === "false")) {
-        throw new Error("Endpoint rejected the submission");
+      // Only treat as success if Make.com returns { ok: true }
+      if (!result || result.ok !== true) {
+        throw new Error("Endpoint did not confirm success");
       }
     } finally {
       clearTimeout(timer);
