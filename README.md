@@ -44,7 +44,9 @@ All copy lives in `i18n.js`. Elements in `index.html` refer to its keys through 
 
 ## Draft
 
-The form keeps an unfinished application in `localStorage` under `origin-application-draft`, separate from `origin-language`. The draft stores every answer, the current language and the time it was saved. Answers are written automatically as they are typed (after a short pause) and again when the page is left. **Save for now** sits beside **Send application** and does the same at once. A short confirmation appears under the buttons.
+The form keeps an unfinished application in `localStorage` under `origin-application-draft`, separate from `origin-language`. The draft stores every answer, the current language and the time it was saved. Answers are written automatically as they are typed (after a short pause) and again when the page is left. A quiet line above the buttons says that the draft is saved on this device. **Save for now** sits beside **Send application** and does the same at once. A short confirmation appears under the buttons.
+
+The circle is for ages 16–24. The form states that range beside the age field and rejects any other age.
 
 On a later visit the saved answers are restored and, after the opening, the form is brought into view so the applicant can continue. A refresh restores the answers and leaves the browser's scroll position as it was. If the language was not already chosen, a valid language on the draft opens the site the way a returning visitor's saved choice does. If the applicant still has to pick a language, the restored answers are waiting once they enter. The draft is cleared only after a successful submission.
 
@@ -61,11 +63,11 @@ The animated background is an adaptation of ["Rounded Box - Matcap texture"](htt
 - `index.html`: page content and form
 - `styles.css`: layout, type and spacing
 - `i18n.js`: Russian, English and Uzbek copy
-- `script.js`: language choice, wordmark movement, background dimming, smooth scrolling, form handling and draft saving
+- `script.js`: language choice, wordmark movement, background dimming, form handling and draft saving
 - `background.js`: animated 3D background
 - `background/`: three.js r140 (bundled with `RoundedBoxGeometry`), the two Unsplash textures and license notices
 - `config.js`: form endpoint settings
-- `fonts/`: self-hosted Inter, under the SIL Open Font License
+- `fonts/`: self-hosted Inter for body text, Source Serif 4 for headings, and Cormorant Garamond for the wordmark, all under the SIL Open Font License
 - `favicon.svg`: browser tab icon on a transparent background, white in dark mode and dark in light mode
 - `favicon.ico`: fallback tab icon (16, 32 and 48 px) in grey on a transparent background. Keep `sizes="32x32"` on its link in `index.html`, or Chrome uses it in place of the SVG
 - `favicon-32x32.png`: PNG fallback tab icon, in the same grey

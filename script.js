@@ -184,6 +184,10 @@
       el.classList.add("is-visible");
       if (scrolled) el.classList.add("is-scrolled");
     });
+    if (!opening.classList.contains("is-settled")) {
+      opening.classList.add("is-settled");
+      measure();
+    }
   }
 
   function open(delay = 1200) {
@@ -219,63 +223,11 @@
   }
   measure();
 
-  /* ---------- Smooth, deliberate wheel scrolling ---------- */
-
-  const SPEED = 0.85; // share of each wheel movement that is applied
-  const EASE = 0.085; // share of the remaining distance covered per 60 Hz frame
-  let target = window.scrollY;
-  let current = target;
-  let frame = 0;
-  let lastTime = 0;
-
   const maxScroll = () => root.scrollHeight - window.innerHeight;
 
-  function stopScroll() {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    target = current = window.scrollY;
-  }
-
   function jumpTo(y) {
-    stopScroll();
     window.scrollTo({ top: clamp(y, 0, maxScroll()), behavior: "instant" });
-    target = current = window.scrollY;
   }
-
-  function step(now) {
-    const dt = lastTime ? Math.min(now - lastTime, 64) : 16.7;
-    lastTime = now;
-    target = clamp(target, 0, maxScroll());
-    current += (target - current) * (1 - Math.pow(1 - EASE, dt / 16.7));
-    if (Math.abs(target - current) < 0.5) current = target;
-    window.scrollTo({ top: current, behavior: "instant" });
-    render();
-    frame = current === target ? 0 : requestAnimationFrame(step);
-  }
-
-  window.addEventListener(
-    "wheel",
-    (event) => {
-      if (choosing || reduceMotion.matches || event.ctrlKey || event.defaultPrevented) return;
-      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-      if (window.visualViewport && window.visualViewport.scale > 1.01) return;
-
-      event.preventDefault();
-      const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? window.innerHeight : 1;
-      if (!frame) {
-        target = current = window.scrollY;
-        lastTime = 0;
-        frame = requestAnimationFrame(step);
-      }
-      target = clamp(target + event.deltaY * unit * SPEED, 0, maxScroll());
-    },
-    { passive: false }
-  );
-
-  // Any other way of moving through the page takes over immediately.
-  ["keydown", "pointerdown", "touchstart", "focusin"].forEach((type) =>
-    window.addEventListener(type, stopScroll, { passive: true })
-  );
 
   /* ---------- Application form ---------- */
 
@@ -305,8 +257,9 @@
     if (!field.required) return "";
     if (field.name === "age") {
       if (!value) return "required";
+      if (!/^\d{1,3}$/.test(value)) return "invalidAge";
       const age = Number(value);
-      if (!/^\d{1,3}$/.test(value) || age < 10 || age > 99) return "invalidAge";
+      if (age < 16 || age > 24) return "ageRangeError";
       return "";
     }
     if (!value) return field.name === "name" ? "required" : "answerRequired";

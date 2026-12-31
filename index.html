@@ -12,6 +12,8 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" />
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="styles.css" />
     <script>
       (function () {
@@ -56,13 +58,15 @@
           if ("scrollRestoration" in history) history.scrollRestoration = "manual";
         }
         if (root.lang === "ru" || root.classList.contains("is-choosing")) {
-          var link = document.createElement("link");
-          link.rel = "preload";
-          link.href = "fonts/inter-cyrillic.woff2";
-          link.as = "font";
-          link.type = "font/woff2";
-          link.crossOrigin = "anonymous";
-          document.head.appendChild(link);
+          ["fonts/inter-cyrillic.woff2", "fonts/source-serif-4-cyrillic.woff2", "fonts/cormorant-garamond-cyrillic.woff2"].forEach(function (href) {
+            var link = document.createElement("link");
+            link.rel = "preload";
+            link.href = href;
+            link.as = "font";
+            link.type = "font/woff2";
+            link.crossOrigin = "anonymous";
+            document.head.appendChild(link);
+          });
         }
       })();
     </script>
@@ -95,7 +99,7 @@
       </div>
 
       <div class="switcher" id="switcher" role="group" aria-label="Language" data-i18n-label="language" translate="no">
-        <button type="button" class="switch" data-lang="ru" lang="ru" aria-label="RU (Русский)" aria-pressed="false">RU</button><span aria-hidden="true">·</span><button type="button" class="switch" data-lang="en" lang="en" aria-label="ENG (English)" aria-pressed="false">ENG</button><span aria-hidden="true">·</span><button type="button" class="switch" data-lang="uz" lang="uz" aria-label="UZ (Oʻzbekcha)" aria-pressed="false">UZ</button>
+        <button type="button" class="switch" data-lang="ru" lang="ru" aria-label="RU (Русский)" aria-pressed="false">RU</button><span aria-hidden="true">·</span><button type="button" class="switch" data-lang="en" lang="en" aria-label="EN (English)" aria-pressed="false">EN</button><span aria-hidden="true">·</span><button type="button" class="switch" data-lang="uz" lang="uz" aria-label="UZ (Oʻzbekcha)" aria-pressed="false">UZ</button>
       </div>
     </header>
 
@@ -113,8 +117,9 @@
         </section>
 
         <section class="section split" aria-labelledby="who-heading">
-          <h2 id="who-heading" data-i18n="who">Who belongs here.</h2>
+          <h2 id="who-heading" data-i18n="who">Who belongs here</h2>
           <div class="section-body">
+            <p class="belonging" data-i18n="belonging">Origin is for young builders, roughly 16 to 24. Every application is read in full.</p>
             <dl class="traits">
               <div>
                 <dt data-i18n="curiosity">Curiosity.</dt>
@@ -145,10 +150,10 @@
         </section>
 
         <section class="section" aria-labelledby="how-heading">
-          <h2 id="how-heading" data-i18n="how">How it works.</h2>
+          <h2 id="how-heading" data-i18n="how">How it works</h2>
           <div class="operations">
             <div class="operation">
-              <h3 data-i18n="conversations">Conversations.</h3>
+              <h3 data-i18n="conversations">Conversations</h3>
               <p data-i18n="conversationsText">
                 A few of us meet privately to talk about what we're working on,
                 thinking through or struggling with. We speak openly and
@@ -156,14 +161,14 @@
               </p>
             </div>
             <div class="operation">
-              <h3 data-i18n="projects">Projects.</h3>
+              <h3 data-i18n="projects">Projects</h3>
               <p data-i18n="projectsText">
                 When we find something worth building together, we do it. We
                 judge projects by what actually comes out of them.
               </p>
             </div>
             <div class="operation">
-              <h3 data-i18n="development">Learning from each other.</h3>
+              <h3 data-i18n="development">Learning from each other</h3>
               <p data-i18n="developmentText">
                 People who know your work give honest feedback, share what they
                 know and help you move forward. These relationships should
@@ -175,7 +180,7 @@
 
         <section class="section split" aria-labelledby="apply-heading">
           <div class="section-head">
-            <h2 id="apply-heading" data-i18n="application">Apply.</h2>
+            <h2 id="apply-heading" data-i18n="application">Apply</h2>
             <p class="note" data-i18n="note">Keep it simple. Specific examples matter more than big claims.</p>
           </div>
           <div class="section-body">
@@ -203,7 +208,10 @@
                     <p class="field-error" id="name-error"></p>
                   </div>
                   <div class="subfield">
-                    <label for="age" data-i18n="age">Age</label>
+                    <div class="label-row">
+                      <label for="age" data-i18n="age">Age</label>
+                      <span class="field-hint" id="age-hint" data-i18n="ageRange">16–24</span>
+                    </div>
                     <input
                       id="age"
                       name="age"
@@ -213,7 +221,7 @@
                       maxlength="3"
                       enterkeyhint="next"
                       required
-                      aria-describedby="age-error"
+                      aria-describedby="age-hint age-error"
                     />
                     <p class="field-error" id="age-error"></p>
                   </div>
@@ -266,18 +274,19 @@
                   <textarea id="other" name="other" rows="1" maxlength="5000"></textarea>
                 </div>
 
+                <p class="draft-note" data-i18n="draftNote">Your draft is saved automatically on this device.</p>
                 <div class="actions">
+                  <p class="form-status" id="form-status" role="alert"></p>
                   <div class="action-row">
                     <button type="button" id="save-draft" data-i18n="saveForNow">Save for now</button>
                     <button type="submit" id="submit" data-i18n="submit">Send application</button>
                   </div>
                   <p class="draft-saved" id="draft-saved" role="status"></p>
-                  <p class="form-status" id="form-status" role="alert"></p>
                 </div>
               </form>
 
               <div class="confirmation" id="confirmation" tabindex="-1" hidden>
-                <h3 data-i18n="received">Your application is in.</h3>
+                <h3 data-i18n="received">Your application is in</h3>
                 <p data-i18n="receivedText">We'll read it carefully.</p>
               </div>
             </div>
