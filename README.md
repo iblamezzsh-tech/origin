@@ -46,8 +46,6 @@ All copy lives in `i18n.js`. Elements in `index.html` refer to its keys through 
 
 The form keeps an unfinished application in `localStorage` under `origin-application-draft`, separate from `origin-language`. The draft stores every answer, the current language and the time it was saved. Answers are written automatically as they are typed (after a short pause) and again when the page is left. A quiet line above the buttons says that the draft is saved on this device. **Save for now** sits beside **Send application** and does the same at once. A short confirmation appears under the buttons.
 
-The circle is for ages 16–24. The form states that range beside the age field and rejects any other age.
-
 On a later visit the saved answers are restored and, after the opening, the form is brought into view so the applicant can continue. A refresh restores the answers and leaves the browser's scroll position as it was. If the language was not already chosen, a valid language on the draft opens the site the way a returning visitor's saved choice does. If the applicant still has to pick a language, the restored answers are waiting once they enter. The draft is cleared only after a successful submission.
 
 If storage is unavailable, or the saved draft cannot be read (missing fields, wrong types, unknown language), it is ignored and the form behaves as it did before.

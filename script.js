@@ -257,9 +257,8 @@
     if (!field.required) return "";
     if (field.name === "age") {
       if (!value) return "required";
-      if (!/^\d{1,3}$/.test(value)) return "invalidAge";
       const age = Number(value);
-      if (age < 16 || age > 24) return "ageRangeError";
+      if (!/^\d{1,3}$/.test(value) || age < 10 || age > 99) return "invalidAge";
       return "";
     }
     if (!value) return field.name === "name" ? "required" : "answerRequired";
