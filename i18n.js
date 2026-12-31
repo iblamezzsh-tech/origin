@@ -53,6 +53,8 @@ window.ORIGIN_I18N = {
     weeklyAvailability: "How much time can you commit to Origin each week?",
     other: "Anything else (optional)",
 
+    saveForNow: "Save for now",
+    draftSaved: "Saved.",
     submit: "Send application",
     submitting: "Sending",
     required: "Required.",
@@ -117,6 +119,8 @@ window.ORIGIN_I18N = {
     weeklyAvailability: "Сколько времени в неделю вы готовы уделять Origin?",
     other: "Что-то ещё (необязательно)",
 
+    saveForNow: "Сохранить на потом",
+    draftSaved: "Сохранено.",
     submit: "Отправить заявку",
     submitting: "Отправляем",
     required: "Заполните поле.",
@@ -187,6 +191,8 @@ window.ORIGIN_I18N = {
     weeklyAvailability: "Origin uchun haftasiga qancha vaqt ajrata olasiz?",
     other: "Yana biror gap (ixtiyoriy)",
 
+    saveForNow: "Hozircha saqlash",
+    draftSaved: "Saqlandi.",
     submit: "Arizani yuborish",
     submitting: "Yuborilmoqda",
     required: "Toʼldirish shart.",

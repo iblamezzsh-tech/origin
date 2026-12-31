@@ -12,6 +12,7 @@
   /* ---------- Language ---------- */
 
   const STORAGE_KEY = "origin-language";
+  const DRAFT_KEY = "origin-application-draft";
   const dictionaries = window.ORIGIN_I18N || {};
   const LANGUAGES = ["ru", "en", "uz"].filter((code) => dictionaries[code]);
   const isLanguage = (code) => LANGUAGES.includes(code);
@@ -33,7 +34,29 @@
     }
   }
 
-  const savedLanguage = readLanguage();
+  function readDraft() {
+    try {
+      const raw = window.localStorage.getItem(DRAFT_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+      if (!data.answers || typeof data.answers !== "object" || Array.isArray(data.answers)) return null;
+      if (data.language != null && !isLanguage(data.language)) return null;
+      const answers = {};
+      Object.keys(data.answers).forEach((key) => {
+        if (typeof data.answers[key] === "string") answers[key] = data.answers[key];
+      });
+      return {
+        answers,
+        language: isLanguage(data.language) ? data.language : null,
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  const pendingDraft = readDraft();
+  const savedLanguage = readLanguage() || (pendingDraft && pendingDraft.language) || null;
   let language = savedLanguage || "en";
   let choosing = !savedLanguage && LANGUAGES.length > 0;
   const t = (key, arg) => {
@@ -263,8 +286,15 @@
   const confirmation = document.getElementById("confirmation");
   const fields = Array.from(form.querySelectorAll("input, textarea"));
   const textareas = fields.filter((f) => f.tagName === "TEXTAREA");
+  const saveDraftButton = document.getElementById("save-draft");
+  const draftSaved = document.getElementById("draft-saved");
   const TIMEOUT_MS = 15000;
+  const DRAFT_DELAY_MS = 500;
   let sending = false;
+  let submitted = false;
+  let draftRestored = false;
+  let draftSavedVisible = false;
+  let draftTimer = 0;
   // Messages are kept as translation keys, so they follow a change of language.
   const errors = new Map();
   let statusKey = "";
@@ -318,11 +348,114 @@
     if (window.scrollY !== y) window.scrollTo(0, y);
   }
 
+  function answersFromForm() {
+    const answers = {};
+    fields.forEach((field) => {
+      answers[field.name] = field.value;
+    });
+    return answers;
+  }
+
+  function writeDraft() {
+    if (submitted || form.hidden || choosing) return false;
+    try {
+      window.localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({
+          answers: answersFromForm(),
+          language,
+          savedAt: new Date().toISOString(),
+        })
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function clearDraft() {
+    try {
+      window.localStorage.removeItem(DRAFT_KEY);
+    } catch (_) {
+      /* Storage is unavailable. There is nothing to clear. */
+    }
+  }
+
+  function hideDraftSaved() {
+    draftSavedVisible = false;
+    if (draftSaved) draftSaved.textContent = "";
+  }
+
+  function showDraftSaved() {
+    if (!draftSaved) return;
+    draftSavedVisible = true;
+    draftSaved.textContent = t("draftSaved");
+  }
+
+  function scheduleDraftSave() {
+    if (submitted || form.hidden || choosing) return;
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(writeDraft, DRAFT_DELAY_MS);
+  }
+
+  function restoreDraft() {
+    if (submitted || !confirmation.hidden || !pendingDraft) return;
+    let filled = false;
+    fields.forEach((field) => {
+      if (!Object.prototype.hasOwnProperty.call(pendingDraft.answers, field.name)) return;
+      const value = pendingDraft.answers[field.name];
+      if (typeof value !== "string") return;
+      const limit = field.maxLength > 0 ? field.maxLength : value.length;
+      field.value = value.slice(0, limit);
+      if (field.value.trim()) filled = true;
+    });
+    draftRestored = filled;
+  }
+
+  function isFreshVisit() {
+    try {
+      const entry = performance.getEntriesByType("navigation")[0];
+      return !entry || entry.type === "navigate";
+    } catch (_) {
+      return true;
+    }
+  }
+
+  function scrollFormIntoView() {
+    const section = container.closest(".section");
+    if (!section) return;
+    const top = section.getBoundingClientRect().top + window.scrollY;
+    const clear = band.offsetHeight + 24;
+    jumpTo(top - Math.max(clear, window.innerHeight * 0.2));
+    render();
+  }
+
+  function resumeDraft(force) {
+    if (!draftRestored || choosing || submitted || !confirmation.hidden) return;
+    if (!force && !isFreshVisit()) return;
+    const go = () => {
+      if (choosing || submitted || !confirmation.hidden) return;
+      if (!opened || (window.scrollY === 0 && !tagline.classList.contains("is-visible"))) {
+        setTimeout(go, 50);
+        return;
+      }
+      measure();
+      growAll();
+      scrollFormIntoView();
+    };
+    if (document.readyState === "complete") go();
+    else window.addEventListener("load", go, { once: true });
+  }
+
+  restoreDraft();
+
   fields.forEach((field, index) => {
     field.addEventListener("input", () => {
       if (field.tagName === "TEXTAREA") grow(field);
       if (field.hasAttribute("aria-invalid")) setError(field, validate(field));
       if (!sending) setStatus("");
+      if (draftSavedVisible) hideDraftSaved();
+      scheduleDraftSave();
     });
 
     if (field.tagName === "INPUT") {
@@ -344,6 +477,19 @@
   });
   window.addEventListener("pageshow", growAll);
   growAll();
+  resumeDraft();
+
+  if (saveDraftButton) {
+    saveDraftButton.addEventListener("click", () => {
+      clearTimeout(draftTimer);
+      if (writeDraft()) showDraftSaved();
+    });
+  }
+
+  window.addEventListener("pagehide", () => {
+    clearTimeout(draftTimer);
+    writeDraft();
+  });
 
   function collect() {
     const data = {};
@@ -431,6 +577,10 @@
     try {
       const endpoint = String(config.formEndpoint || "").trim();
       if (endpoint) await send(endpoint, collect());
+      submitted = true;
+      clearTimeout(draftTimer);
+      clearDraft();
+      hideDraftSaved();
       showConfirmation();
     } catch (error) {
       setStatus("sendFailed");
@@ -486,6 +636,7 @@
       growAll();
       measure();
       open(1200 - wait);
+      resumeDraft(true);
     }, wait);
   }
 
@@ -525,6 +676,7 @@
     applyLanguage(code);
     errors.forEach((key, field) => setError(field, key));
     if (statusKey) setStatus(statusKey, statusCount);
+    if (draftSavedVisible) showDraftSaved();
     growAll();
     measure();
     if (anchor) jumpTo(window.scrollY + anchor.el.getBoundingClientRect().top - anchor.top);

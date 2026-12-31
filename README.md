@@ -42,6 +42,14 @@ The site is available in Russian, English and Uzbek. On the first visit the open
 
 All copy lives in `i18n.js`. Elements in `index.html` refer to its keys through `data-i18n` (text) and `data-i18n-label` (`aria-label`). The English text in `index.html` is the fallback without JavaScript, so keep it in step with the `en` entries. Uzbek copy uses U+02BB (ʻ) in oʻ and gʻ and U+02BC (ʼ) for the tutuq belgisi.
 
+## Draft
+
+The form keeps an unfinished application in `localStorage` under `origin-application-draft`, separate from `origin-language`. The draft stores every answer, the current language and the time it was saved. Answers are written automatically as they are typed (after a short pause) and again when the page is left. **Save for now** sits beside **Send application** and does the same at once. A short confirmation appears under the buttons.
+
+On a later visit the saved answers are restored and, after the opening, the form is brought into view so the applicant can continue. A refresh restores the answers and leaves the browser's scroll position as it was. If the language was not already chosen, a valid language on the draft opens the site the way a returning visitor's saved choice does. If the applicant still has to pick a language, the restored answers are waiting once they enter. The draft is cleared only after a successful submission.
+
+If storage is unavailable, or the saved draft cannot be read (missing fields, wrong types, unknown language), it is ignored and the form behaves as it did before.
+
 ## Background
 
 The animated background is an adaptation of ["Rounded Box - Matcap texture"](https://codepen.io/vcomics/pen/JjpgBwY) by Victor Vergara, used under the MIT License. The license notices are in `background/LICENSE.txt`.
@@ -53,7 +61,7 @@ The animated background is an adaptation of ["Rounded Box - Matcap texture"](htt
 - `index.html`: page content and form
 - `styles.css`: layout, type and spacing
 - `i18n.js`: Russian, English and Uzbek copy
-- `script.js`: language choice, wordmark movement, background dimming, smooth scrolling and form handling
+- `script.js`: language choice, wordmark movement, background dimming, smooth scrolling, form handling and draft saving
 - `background.js`: animated 3D background
 - `background/`: three.js r140 (bundled with `RoundedBoxGeometry`), the two Unsplash textures and license notices
 - `config.js`: form endpoint settings
