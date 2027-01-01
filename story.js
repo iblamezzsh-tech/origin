@@ -470,7 +470,7 @@
     // Peaks catch the light, valleys stay dark.
     float rise = hill * max(n, 0.0);
     gShade = mix(1.0, 0.34 + 1.1 * smoothstep(0.1, 1.0, rise), uAmp);
-    return vec3(x, y + uAmp * rise * (uAspect < 0.8 ? 0.46 : 0.64), z);
+    return vec3(x, y + uAmp * rise * (uAspect < 0.8 ? 0.42 : uAspect > 1.9 ? 0.34 : 0.46), z);
   }
 
   // 4: every line is a floor. Seen from above, the building is the O.

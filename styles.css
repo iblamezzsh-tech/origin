@@ -344,7 +344,7 @@ ol {
     align-items: center;
     justify-content: flex-start;
     padding-top: 13vh;
-    font-size: min(25vw, 19vh);
+    font-size: min(20vw, 13vh);
     text-align: center;
   }
 
