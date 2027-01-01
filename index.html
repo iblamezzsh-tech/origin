@@ -1,302 +1,208 @@
 <!doctype html>
-<html lang="en">
+<html lang="uz">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Origin</title>
-    <meta name="description" content="Origin is a private circle of people who build things." />
+    <title>Origin — birga bitta haqiqiy mahsulot quradigan yopiq jamoa</title>
+    <meta
+      name="description"
+      content="Origin: birga bitta haqiqiy mahsulot quradigan yopiq jamoa. Ko'pi bilan 10 kishi. Bugun jamoa, maqsad — Origin kompaniyasi."
+    />
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Origin — birga bitta haqiqiy mahsulot quradigan yopiq jamoa" />
+    <meta
+      property="og:description"
+      content="Origin: birga bitta haqiqiy mahsulot quradigan yopiq jamoa. Ko'pi bilan 10 kishi."
+    />
+    <meta property="og:image" content="share.png" />
+    <meta property="og:locale" content="uz_UZ" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Origin — birga bitta haqiqiy mahsulot quradigan yopiq jamoa" />
+    <meta
+      name="twitter:description"
+      content="Origin: birga bitta haqiqiy mahsulot quradigan yopiq jamoa. Ko'pi bilan 10 kishi."
+    />
+    <meta name="twitter:image" content="share.png" />
     <link rel="icon" href="favicon.ico" sizes="32x32" />
     <link rel="icon" href="favicon-32x32.png" type="image/png" sizes="32x32" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" />
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="fonts/source-serif-4-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/inter-latin-ext.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="styles.css" />
     <script>
-      (function () {
-        var root = document.documentElement;
-        var saved = null;
-        try {
-          saved = window.localStorage.getItem("origin-language");
-          // A saved draft can carry the language of an unfinished application.
-          if (saved !== "ru" && saved !== "en" && saved !== "uz") {
-            saved = null;
-            var raw = window.localStorage.getItem("origin-application-draft");
-            if (raw) {
-              var draft = JSON.parse(raw);
-              if (
-                draft &&
-                typeof draft === "object" &&
-                !Array.isArray(draft) &&
-                draft.answers &&
-                typeof draft.answers === "object" &&
-                !Array.isArray(draft.answers) &&
-                (draft.language === "ru" || draft.language === "en" || draft.language === "uz")
-              ) {
-                saved = draft.language;
-              }
-            }
-          }
-        } catch (e) {
-          saved = null;
-        }
-        root.classList.add("js");
-        if (saved === "ru" || saved === "en" || saved === "uz") {
-          root.lang = saved;
-          // Hold the English markup back until script.js has translated it.
-          if (saved !== "en") {
-            root.classList.add("is-translating");
-            window.addEventListener("load", function () {
-              root.classList.remove("is-translating");
-            });
-          }
-        } else {
-          root.classList.add("is-choosing");
-          if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-        }
-        if (root.lang === "ru" || root.classList.contains("is-choosing")) {
-          ["fonts/inter-cyrillic.woff2", "fonts/source-serif-4-cyrillic.woff2", "fonts/cormorant-garamond-cyrillic.woff2"].forEach(function (href) {
-            var link = document.createElement("link");
-            link.rel = "preload";
-            link.href = href;
-            link.as = "font";
-            link.type = "font/woff2";
-            link.crossOrigin = "anonymous";
-            document.head.appendChild(link);
-          });
-        }
-      })();
+      document.documentElement.classList.add("js");
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("motion");
+      }
     </script>
     <script src="config.js" defer></script>
-    <script src="i18n.js" defer></script>
-    <script
-      src="script.js"
-      defer
-      onerror="document.documentElement.classList.remove('is-choosing', 'is-translating')"
-    ></script>
-    <script src="background.js" type="module"></script>
+    <script src="vendor/gsap.min.js" defer></script>
+    <script src="vendor/ScrollTrigger.min.js" defer></script>
+    <script src="story.js" defer></script>
+    <script src="script.js" defer></script>
   </head>
   <body>
-    <!-- Background: "Rounded Box - Matcap texture" by Victor Vergara — https://codepen.io/vcomics/pen/JjpgBwY (MIT) -->
-    <div class="backdrop" id="backdrop" aria-hidden="true">
-      <canvas></canvas>
-    </div>
+    <a class="skip" href="#ariza">Arizaga o'tish</a>
 
-    <header class="masthead">
-      <div class="masthead-band" id="masthead-band"></div>
-      <h1 class="wordmark" id="wordmark" lang="en" translate="no" tabindex="-1">Origin</h1>
-      <div class="tagline-track" id="tagline-track">
-        <p class="tagline" id="tagline" data-i18n="tagline">A private circle of people who build things.</p>
-      </div>
-
-      <div class="chooser" id="chooser" role="group" aria-label="Язык · Language · Til">
-        <button type="button" class="choice" data-lang="ru" lang="ru">Русский</button>
-        <button type="button" class="choice" data-lang="en" lang="en">English</button>
-        <button type="button" class="choice" data-lang="uz" lang="uz">Oʻzbekcha</button>
-      </div>
-
-      <div class="switcher" id="switcher" role="group" aria-label="Language" data-i18n-label="language" translate="no">
-        <button type="button" class="switch" data-lang="ru" lang="ru" aria-label="RU (Русский)" aria-pressed="false">RU</button><span aria-hidden="true">·</span><button type="button" class="switch" data-lang="en" lang="en" aria-label="EN (English)" aria-pressed="false">EN</button><span aria-hidden="true">·</span><button type="button" class="switch" data-lang="uz" lang="uz" aria-label="UZ (Oʻzbekcha)" aria-pressed="false">UZ</button>
-      </div>
+    <header class="top">
+      <a class="wordmark" href="#nega" lang="en" translate="no">Origin</a>
+      <a class="apply-link" href="#ariza">Ariza</a>
     </header>
 
-    <div class="page">
-      <div class="opening" id="opening"></div>
+    <canvas id="lines" aria-hidden="true"></canvas>
 
-      <main>
-        <section class="principles" aria-label="Principles" data-i18n-label="principles">
-          <ol role="list">
-            <li data-i18n="principle1">We stay small on purpose.</li>
-            <li data-i18n="principle2">Doing matters more than talking.</li>
-            <li data-i18n="principle3">We stay in each other's lives.</li>
-            <li data-i18n="principle4">Ideas become real.</li>
-          </ol>
-        </section>
-
-        <section class="section split" aria-labelledby="who-heading">
-          <h2 id="who-heading" data-i18n="who">Who belongs here</h2>
-          <div class="section-body">
-            <p class="belonging" data-i18n="belonging">Origin is for young builders, roughly 16 to 24. Every application is read in full.</p>
-            <dl class="traits">
-              <div>
-                <dt data-i18n="curiosity">Curiosity.</dt>
-                <dd data-i18n="curiosityText">You keep exploring a question even when nobody asks you to.</dd>
-              </div>
-              <div>
-                <dt data-i18n="independence">Your own perspective.</dt>
-                <dd data-i18n="independenceText">You form your own conclusions and can explain why you hold them.</dd>
-              </div>
-              <div>
-                <dt data-i18n="execution">Getting things done.</dt>
-                <dd data-i18n="executionText">You turn what you plan into something real.</dd>
-              </div>
-              <div>
-                <dt data-i18n="integrity">Honesty.</dt>
-                <dd data-i18n="integrityText">You keep your word, even when it costs you something.</dd>
-              </div>
-              <div>
-                <dt data-i18n="humility">Knowing your limits.</dt>
-                <dd data-i18n="humilityText">You know what you don't know. When you're wrong, you're willing to change your mind.</dd>
-              </div>
-            </dl>
-            <p class="criteria" data-i18n="criteria">
-              We don't select people based on degrees, university rankings,
-              certificates or financial background.
-            </p>
+    <main>
+      <div class="story" id="story">
+        <div class="stage" id="stage">
+          <div class="copy" id="copy" aria-hidden="true">
+            <p class="kicker" id="copy-kicker"></p>
+            <h1 class="headline" id="copy-line-a"></h1>
+            <p class="headline follow" id="copy-line-b"></p>
           </div>
+        </div>
+      </div>
+
+      <div class="plain" id="plain">
+        <section class="plain-scene" id="nega">
+          <p class="kicker">Nega?</p>
+          <h1>Hamma bir xil yo'ldan ketyapti.</h1>
+          <p class="follow">Sen-chi?</p>
         </section>
-
-        <section class="section" aria-labelledby="how-heading">
-          <h2 id="how-heading" data-i18n="how">How it works</h2>
-          <div class="operations">
-            <div class="operation">
-              <h3 data-i18n="conversations">Conversations</h3>
-              <p data-i18n="conversationsText">
-                A few of us meet privately to talk about what we're working on,
-                thinking through or struggling with. We speak openly and
-                honestly. What's shared here stays here.
-              </p>
-            </div>
-            <div class="operation">
-              <h3 data-i18n="projects">Projects</h3>
-              <p data-i18n="projectsText">
-                When we find something worth building together, we do it. We
-                judge projects by what actually comes out of them.
-              </p>
-            </div>
-            <div class="operation">
-              <h3 data-i18n="development">Learning from each other</h3>
-              <p data-i18n="developmentText">
-                People who know your work give honest feedback, share what they
-                know and help you move forward. These relationships should
-                outlast any single project.
-              </p>
-            </div>
-          </div>
+        <section class="plain-scene" id="nima">
+          <p class="kicker">Origin nima?</p>
+          <h2>Origin: birga bitta haqiqiy mahsulot quradigan yopiq jamoa.</h2>
         </section>
+        <section class="plain-scene" id="kimlar">
+          <p class="kicker">Kimlar uchun?</p>
+          <h2>Nimadir qurayotgan yoki qurmoqchi bo'lganlar uchun. Ko'pi bilan 10 kishi.</h2>
+        </section>
+        <section class="plain-scene" id="qanday">
+          <p class="kicker">Qanday ishlaymiz?</p>
+          <h2>G'oya tanlaymiz.</h2>
+          <p>Kerakligini tekshiramiz.</p>
+          <p>Quramiz.</p>
+        </section>
+        <section class="plain-scene" id="keyin">
+          <p class="kicker">Keyin nima?</p>
+          <h2>Venture dasturlar va investorlarga chiqamiz.</h2>
+          <p>Maqsad: Origin kompaniyasi.</p>
+        </section>
+        <section class="plain-scene" id="kerak">
+          <p class="kicker">Kim kerak?</p>
+          <h2>Diplom emas. Fikrlashing va qila olishing muhim.</h2>
+        </section>
+      </div>
 
-        <section class="section split" aria-labelledby="apply-heading">
-          <div class="section-head">
-            <h2 id="apply-heading" data-i18n="application">Apply</h2>
-            <p class="note" data-i18n="note">Keep it simple. Specific examples matter more than big claims.</p>
-          </div>
-          <div class="section-body">
-            <noscript>
-              <p class="form-status">This form needs JavaScript to be submitted.</p>
-            </noscript>
+      <section class="apply" id="ariza">
+        <p class="kicker">Ariza</p>
+        <h2 id="apply-heading">Jamoaga nima olib kelasan?</h2>
 
-            <div class="application" id="application">
-              <form id="application-form" method="post" novalidate>
-                <fieldset class="field identity">
-                  <legend class="visually-hidden" data-i18n="identity">Name and age</legend>
-                  <div class="subfield">
-                    <label for="name" data-i18n="name">Name</label>
-                    <input
-                      id="name"
-                      name="name"
-                      type="text"
-                      autocomplete="name"
-                      autocapitalize="words"
-                      maxlength="120"
-                      enterkeyhint="next"
-                      required
-                      aria-describedby="name-error"
-                    />
-                    <p class="field-error" id="name-error"></p>
-                  </div>
-                  <div class="subfield">
-                    <div class="label-row">
-                      <label for="age" data-i18n="age">Age</label>
-                      <span class="field-hint" id="age-hint" data-i18n="ageRange">16–24</span>
-                    </div>
-                    <input
-                      id="age"
-                      name="age"
-                      type="text"
-                      inputmode="numeric"
-                      autocomplete="off"
-                      maxlength="3"
-                      enterkeyhint="next"
-                      required
-                      aria-describedby="age-hint age-error"
-                    />
-                    <p class="field-error" id="age-error"></p>
-                  </div>
-                </fieldset>
+        <noscript>
+          <p class="form-status">Arizani yuborish uchun JavaScript kerak.</p>
+        </noscript>
 
-                <div class="field">
-                  <label for="current" data-i18n="current">What are you building, learning or seriously thinking about right now?</label>
-                  <textarea id="current" name="current" rows="1" maxlength="5000" required aria-describedby="current-error"></textarea>
-                  <p class="field-error" id="current-error"></p>
-                </div>
-
-                <div class="field">
-                  <label for="follow_through" data-i18n="followThrough">Tell us about something you started and saw through to the end.</label>
-                  <textarea id="follow_through" name="follow_through" rows="1" maxlength="5000" required aria-describedby="follow_through-error"></textarea>
-                  <p class="field-error" id="follow_through-error"></p>
-                </div>
-
-                <div class="field">
-                  <label for="disagreement" data-i18n="disagreement">What do most people around you believe that you disagree with?</label>
-                  <textarea id="disagreement" name="disagreement" rows="1" maxlength="5000" required aria-describedby="disagreement-error"></textarea>
-                  <p class="field-error" id="disagreement-error"></p>
-                </div>
-
-                <div class="field">
-                  <label for="collaboration" data-i18n="collaboration">What would you want to work on with a few like-minded, capable people?</label>
-                  <textarea id="collaboration" name="collaboration" rows="1" maxlength="5000" required aria-describedby="collaboration-error"></textarea>
-                  <p class="field-error" id="collaboration-error"></p>
-                </div>
-
-                <div class="field">
-                  <label for="contribution" data-i18n="contribution">What can you contribute to a team?</label>
-                  <textarea id="contribution" name="contribution" rows="1" maxlength="5000" required aria-describedby="contribution-error"></textarea>
-                  <p class="field-error" id="contribution-error"></p>
-                </div>
-
-                <div class="field">
-                  <label for="changed_mind" data-i18n="changedMind">When did you last change your mind, and what made you do so?</label>
-                  <textarea id="changed_mind" name="changed_mind" rows="1" maxlength="5000" required aria-describedby="changed_mind-error"></textarea>
-                  <p class="field-error" id="changed_mind-error"></p>
-                </div>
-
-                <div class="field">
-                  <label for="weekly_availability" data-i18n="weeklyAvailability">How much time can you commit to Origin each week?</label>
-                  <textarea id="weekly_availability" name="weekly_availability" rows="1" maxlength="5000" required aria-describedby="weekly_availability-error"></textarea>
-                  <p class="field-error" id="weekly_availability-error"></p>
-                </div>
-
-                <div class="field">
-                  <label for="other" data-i18n="other">Anything else (optional)</label>
-                  <textarea id="other" name="other" rows="1" maxlength="5000"></textarea>
-                </div>
-
-                <p class="draft-note" data-i18n="draftNote">Your draft is saved automatically on this device.</p>
-                <div class="actions">
-                  <p class="form-status" id="form-status" role="alert"></p>
-                  <div class="action-row">
-                    <button type="button" id="save-draft" data-i18n="saveForNow">Save for now</button>
-                    <button type="submit" id="submit" data-i18n="submit">Send application</button>
-                  </div>
-                  <p class="draft-saved" id="draft-saved" role="status"></p>
-                </div>
-              </form>
-
-              <div class="confirmation" id="confirmation" tabindex="-1" hidden>
-                <h3 data-i18n="received">Your application is in</h3>
-                <p data-i18n="receivedText">We'll read it carefully.</p>
+        <div class="application" id="application">
+          <form id="application-form" method="post" novalidate>
+            <div class="field identity">
+              <div class="subfield">
+                <label for="name">Ism</label>
+                <input
+                  id="name"
+                  name="name"
+                  type="text"
+                  autocomplete="name"
+                  autocapitalize="words"
+                  maxlength="120"
+                  enterkeyhint="next"
+                  required
+                  aria-describedby="name-error"
+                />
+                <p class="field-error" id="name-error"></p>
+              </div>
+              <div class="subfield">
+                <label for="age">Yosh</label>
+                <input
+                  id="age"
+                  name="age"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  maxlength="3"
+                  enterkeyhint="next"
+                  required
+                  aria-describedby="age-error"
+                />
+                <p class="field-error" id="age-error"></p>
               </div>
             </div>
-          </div>
-        </section>
-      </main>
 
-      <footer class="footer">
-        <p data-i18n="footer">Origin · Uzbekistan</p>
-      </footer>
-    </div>
+            <div class="field">
+              <label for="current">Hozir nima ustida ishlayapsiz, nimani o'rganyapsiz yoki nima haqida jiddiy o'ylayapsiz?</label>
+              <textarea id="current" name="current" rows="2" maxlength="5000" required aria-describedby="current-error"></textarea>
+              <p class="field-error" id="current-error"></p>
+            </div>
+
+            <div class="field">
+              <label for="follow_through">O'zingiz boshlab, oxiriga yetkazgan bir ishingiz haqida yozing.</label>
+              <textarea id="follow_through" name="follow_through" rows="2" maxlength="5000" required aria-describedby="follow_through-error"></textarea>
+              <p class="field-error" id="follow_through-error"></p>
+            </div>
+
+            <div class="field">
+              <label for="disagreement">Atrofingizdagi ko'pchilik ishonadigan, lekin siz qo'shilmaydigan fikr qaysi?</label>
+              <textarea id="disagreement" name="disagreement" rows="2" maxlength="5000" required aria-describedby="disagreement-error"></textarea>
+              <p class="field-error" id="disagreement-error"></p>
+            </div>
+
+            <div class="field">
+              <label for="collaboration">Bir nechta fikrdosh va salohiyatli inson bilan nima ustida ishlashni xohlardingiz?</label>
+              <textarea id="collaboration" name="collaboration" rows="2" maxlength="5000" required aria-describedby="collaboration-error"></textarea>
+              <p class="field-error" id="collaboration-error"></p>
+            </div>
+
+            <div class="field">
+              <label for="contribution">Siz jamoaga nima olib kelasiz?</label>
+              <textarea id="contribution" name="contribution" rows="2" maxlength="5000" required aria-describedby="contribution-error"></textarea>
+              <p class="field-error" id="contribution-error"></p>
+            </div>
+
+            <div class="field">
+              <label for="changed_mind">Oxirgi marta qachon o'z fikringizni o'zgartirgansiz va bunga nima sabab bo'lgan?</label>
+              <textarea id="changed_mind" name="changed_mind" rows="2" maxlength="5000" required aria-describedby="changed_mind-error"></textarea>
+              <p class="field-error" id="changed_mind-error"></p>
+            </div>
+
+            <div class="field">
+              <label for="weekly_availability">Origin uchun haftasiga qancha vaqt ajrata olasiz?</label>
+              <textarea id="weekly_availability" name="weekly_availability" rows="2" maxlength="5000" required aria-describedby="weekly_availability-error"></textarea>
+              <p class="field-error" id="weekly_availability-error"></p>
+            </div>
+
+            <div class="field">
+              <label for="other">Yana biror gap (ixtiyoriy)</label>
+              <textarea id="other" name="other" rows="2" maxlength="5000"></textarea>
+            </div>
+
+            <p class="draft-note">Qoralama shu qurilmada avtomatik saqlanadi.</p>
+            <div class="actions">
+              <p class="form-status" id="form-status" role="alert"></p>
+              <div class="action-row">
+                <button type="button" id="save-draft">Hozircha saqlash</button>
+                <button type="submit" id="submit">Ariza yuborish</button>
+              </div>
+              <p class="draft-saved" id="draft-saved" role="status"></p>
+            </div>
+          </form>
+
+          <div class="confirmation" id="confirmation" tabindex="-1" hidden>
+            <p class="kicker">Yakun</p>
+            <h2>Arizang yetib keldi. Mos kelsa, suhbatga chaqiramiz.</h2>
+          </div>
+        </div>
+      </section>
+    </main>
   </body>
 </html>
