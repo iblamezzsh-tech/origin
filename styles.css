@@ -104,6 +104,41 @@ fieldset {
   pointer-events: none;
 }
 
+.top-end {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  pointer-events: auto;
+}
+
+.langs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.lang {
+  min-width: 36px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.55);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.lang[aria-pressed="true"] {
+  color: #ffffff;
+}
+
+.lang:focus-visible {
+  outline: 1px solid #ffffff;
+  outline-offset: 2px;
+}
+
 .wordmark,
 .apply-link {
   pointer-events: auto;
@@ -223,7 +258,7 @@ html.js.motion .plain {
   position: relative;
   z-index: 2;
   padding: calc(var(--header) + 28px) var(--gutter) 80px;
-  background: #000000;
+  background: transparent;
 }
 
 .apply h2 {
@@ -355,6 +390,15 @@ textarea[aria-invalid="true"] {
 }
 
 @media (max-width: 560px) {
+  .top-end {
+    gap: 8px;
+  }
+
+  .lang {
+    min-width: 32px;
+    padding: 0 4px;
+  }
+
   .identity {
     grid-template-columns: minmax(0, 1fr);
   }

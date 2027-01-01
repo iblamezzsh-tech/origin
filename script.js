@@ -3,9 +3,11 @@
 
   const config = window.ORIGIN_CONFIG || {};
   const DRAFT_KEY = "origin-application-draft";
+  const LANG_KEY = "origin-language";
   const TIMEOUT_MS = 15000;
   const DRAFT_DELAY_MS = 500;
-  const language = "uz";
+  const dictionaries = window.ORIGIN_I18N || {};
+  const LANGUAGES = ["uz", "en", "ru"].filter((code) => dictionaries[code]);
 
   const form = document.getElementById("application-form");
   const submit = document.getElementById("submit");
@@ -16,19 +18,51 @@
   if (!form || !submit) return;
 
   const fields = Array.from(form.querySelectorAll("input, textarea"));
-  const copy = {
-    required: "To'ldirish shart.",
-    invalidAge: "Yoshni butun son qilib yozing.",
-    answerRequired: "Javob yozish shart.",
-    attention: (n) => (n === 1 ? "Bitta javobni tekshiring." : `${n} ta javobni tekshiring.`),
-    sendFailed: "Arizangiz yuborilmadi. Qayta urinib ko'ring.",
-    draftSaved: "Saqlandi.",
-    noEndpoint: "Ariza yuborilmadi. Qabul qiluvchi manzil topilmadi.",
+  function readLanguage() {
+    try {
+      const saved = window.localStorage.getItem(LANG_KEY);
+      return LANGUAGES.includes(saved) ? saved : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  const pendingDraft = readDraft();
+  let language = readLanguage() || (pendingDraft && pendingDraft.language) || "uz";
+  const t = (key, arg) => {
+    const entry = (dictionaries[language] || dictionaries.uz || {})[key];
+    return typeof entry === "function" ? entry(arg) : entry || "";
   };
+
+  function applyLanguage(code, persist) {
+    if (!LANGUAGES.includes(code)) return;
+    language = code;
+    document.documentElement.lang = "uz";
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+    document.querySelectorAll("[data-i18n-label]").forEach((el) => {
+      el.setAttribute("aria-label", t(el.dataset.i18nLabel));
+    });
+    document.querySelectorAll(".lang").forEach((el) => {
+      el.setAttribute("aria-pressed", String(el.dataset.lang === code));
+    });
+    errors.forEach((key, field) => setError(field, key));
+    if (status && status.dataset.key) setStatus(status.dataset.key, Number(status.dataset.count || 0));
+    if (draftSaved && draftSaved.dataset.shown === "1") draftSaved.textContent = t("draftSaved");
+    if (!sending && submit) submit.textContent = t("submit");
+    if (!persist) return;
+    try {
+      window.localStorage.setItem(LANG_KEY, code);
+    } catch (_) {
+      /* Storage is unavailable. */
+    }
+  }
 
   let sending = false;
   let submitted = false;
   let draftTimer = 0;
+  let edited = false;
   const errors = new Map();
 
   function readDraft() {
@@ -42,7 +76,10 @@
       Object.keys(data.answers).forEach((key) => {
         if (typeof data.answers[key] === "string") answers[key] = data.answers[key];
       });
-      return { answers };
+      return {
+        answers,
+        language: LANGUAGES.includes(data.language) ? data.language : null,
+      };
     } catch (_) {
       return null;
     }
@@ -63,7 +100,7 @@
   function setError(field, key) {
     const error = document.getElementById(`${field.id}-error`);
     if (!error) return;
-    error.textContent = key ? copy[key] : "";
+    error.textContent = key ? t(key) : "";
     if (key) {
       errors.set(field, key);
       field.setAttribute("aria-invalid", "true");
@@ -73,8 +110,11 @@
     }
   }
 
-  function setStatus(text) {
-    status.textContent = text || "";
+  function setStatus(key, count = 0) {
+    if (!status) return;
+    status.dataset.key = key || "";
+    status.dataset.count = String(count || 0);
+    status.textContent = key ? t(key, count) : "";
   }
 
   function answersFromForm() {
@@ -85,8 +125,16 @@
     return answers;
   }
 
+  function formHasAnswer() {
+    return fields.some((field) => field.value.trim());
+  }
+
   function writeDraft() {
     if (submitted || form.hidden) return false;
+    if (!edited && !formHasAnswer()) {
+      const existing = readDraft();
+      if (existing && Object.values(existing.answers).some((value) => String(value).trim())) return false;
+    }
     try {
       window.localStorage.setItem(
         DRAFT_KEY,
@@ -111,7 +159,7 @@
   }
 
   function restoreDraft() {
-    const draft = readDraft();
+    const draft = pendingDraft || readDraft();
     if (!draft) return;
     fields.forEach((field) => {
       if (!Object.prototype.hasOwnProperty.call(draft.answers, field.name)) return;
@@ -169,9 +217,13 @@
 
   fields.forEach((field, index) => {
     field.addEventListener("input", () => {
+      edited = true;
       if (field.hasAttribute("aria-invalid")) setError(field, validate(field));
       if (!sending) setStatus("");
-      if (draftSaved) draftSaved.textContent = "";
+      if (draftSaved) {
+        draftSaved.dataset.shown = "";
+        draftSaved.textContent = "";
+      }
       clearTimeout(draftTimer);
       draftTimer = setTimeout(writeDraft, DRAFT_DELAY_MS);
       if (window.ORIGIN_STORY) window.ORIGIN_STORY.redraw();
@@ -189,7 +241,11 @@
   if (saveDraftButton) {
     saveDraftButton.addEventListener("click", () => {
       clearTimeout(draftTimer);
-      if (writeDraft() && draftSaved) draftSaved.textContent = copy.draftSaved;
+      edited = true;
+      if (writeDraft() && draftSaved) {
+        draftSaved.dataset.shown = "1";
+        draftSaved.textContent = t("draftSaved");
+      }
     });
   }
 
@@ -211,13 +267,13 @@
 
     if (invalid.length) {
       invalid[0].focus({ preventScroll: false });
-      setStatus(copy.attention(invalid.length));
+      setStatus("attention", invalid.length);
       return;
     }
 
     sending = true;
     submit.disabled = true;
-    submit.textContent = "Yuborilmoqda";
+    submit.textContent = t("submitting");
 
     try {
       const endpoint = String(config.formEndpoint || "").trim();
@@ -228,11 +284,16 @@
       clearDraft();
       showConfirmation();
     } catch (error) {
-      setStatus(error && error.message === "missing-endpoint" ? copy.noEndpoint : copy.sendFailed);
+      setStatus(error && error.message === "missing-endpoint" ? "noEndpoint" : "sendFailed");
     } finally {
       sending = false;
       submit.disabled = false;
-      submit.textContent = "Ariza yuborish";
+      submit.textContent = t("submit");
     }
   });
+
+  document.querySelectorAll(".lang").forEach((button) => {
+    button.addEventListener("click", () => applyLanguage(button.dataset.lang, true));
+  });
+  applyLanguage(language, false);
 })();

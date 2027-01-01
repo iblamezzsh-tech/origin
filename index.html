@@ -39,17 +39,25 @@
       }
     </script>
     <script src="config.js" defer></script>
+    <script src="i18n.js" defer></script>
     <script src="vendor/gsap.min.js" defer></script>
     <script src="vendor/ScrollTrigger.min.js" defer></script>
     <script src="story.js" defer></script>
     <script src="script.js" defer></script>
   </head>
   <body>
-    <a class="skip" href="#ariza">Arizaga o'tish</a>
+    <a class="skip" href="#ariza" data-i18n="skip">Arizaga o'tish</a>
 
     <header class="top">
       <a class="wordmark" href="#nega" lang="en" translate="no">Origin</a>
-      <a class="apply-link" href="#ariza">Ariza</a>
+      <div class="top-end">
+        <div class="langs" id="langs" role="group" aria-label="Til" data-i18n-label="language">
+          <button type="button" class="lang" data-lang="uz" lang="uz" aria-pressed="true">UZ</button>
+          <button type="button" class="lang" data-lang="en" lang="en" aria-pressed="false">EN</button>
+          <button type="button" class="lang" data-lang="ru" lang="ru" aria-pressed="false">RU</button>
+        </div>
+        <a class="apply-link" href="#ariza" data-i18n="apply">Ariza</a>
+      </div>
     </header>
 
     <canvas id="lines" aria-hidden="true"></canvas>
@@ -101,14 +109,14 @@
         <h2 id="apply-heading">Jamoaga nima olib kelasan?</h2>
 
         <noscript>
-          <p class="form-status">Arizani yuborish uchun JavaScript kerak.</p>
+          <p class="form-status" data-i18n="noscript">Arizani yuborish uchun JavaScript kerak.</p>
         </noscript>
 
         <div class="application" id="application">
           <form id="application-form" method="post" novalidate>
             <div class="field identity">
               <div class="subfield">
-                <label for="name">Ism</label>
+                <label for="name" data-i18n="name">Ism</label>
                 <input
                   id="name"
                   name="name"
@@ -123,7 +131,7 @@
                 <p class="field-error" id="name-error"></p>
               </div>
               <div class="subfield">
-                <label for="age">Yosh</label>
+                <label for="age" data-i18n="age">Yosh</label>
                 <input
                   id="age"
                   name="age"
@@ -140,58 +148,58 @@
             </div>
 
             <div class="field">
-              <label for="current">Hozir nima ustida ishlayapsiz, nimani o'rganyapsiz yoki nima haqida jiddiy o'ylayapsiz?</label>
+              <label for="current" data-i18n="current">Hozir nima ustida ishlayapsiz, nimani o'rganyapsiz yoki nima haqida jiddiy o'ylayapsiz?</label>
               <textarea id="current" name="current" rows="2" maxlength="5000" required aria-describedby="current-error"></textarea>
               <p class="field-error" id="current-error"></p>
             </div>
 
             <div class="field">
-              <label for="follow_through">O'zingiz boshlab, oxiriga yetkazgan bir ishingiz haqida yozing.</label>
+              <label for="follow_through" data-i18n="followThrough">O'zingiz boshlab, oxiriga yetkazgan bir ishingiz haqida yozing.</label>
               <textarea id="follow_through" name="follow_through" rows="2" maxlength="5000" required aria-describedby="follow_through-error"></textarea>
               <p class="field-error" id="follow_through-error"></p>
             </div>
 
             <div class="field">
-              <label for="disagreement">Atrofingizdagi ko'pchilik ishonadigan, lekin siz qo'shilmaydigan fikr qaysi?</label>
+              <label for="disagreement" data-i18n="disagreement">Atrofingizdagi ko'pchilik ishonadigan, lekin siz qo'shilmaydigan fikr qaysi?</label>
               <textarea id="disagreement" name="disagreement" rows="2" maxlength="5000" required aria-describedby="disagreement-error"></textarea>
               <p class="field-error" id="disagreement-error"></p>
             </div>
 
             <div class="field">
-              <label for="collaboration">Bir nechta fikrdosh va salohiyatli inson bilan nima ustida ishlashni xohlardingiz?</label>
+              <label for="collaboration" data-i18n="collaboration">Bir nechta fikrdosh va salohiyatli inson bilan nima ustida ishlashni xohlardingiz?</label>
               <textarea id="collaboration" name="collaboration" rows="2" maxlength="5000" required aria-describedby="collaboration-error"></textarea>
               <p class="field-error" id="collaboration-error"></p>
             </div>
 
             <div class="field">
-              <label for="contribution">Siz jamoaga nima olib kelasiz?</label>
+              <label for="contribution" data-i18n="contribution">Siz jamoaga nima olib kelasiz?</label>
               <textarea id="contribution" name="contribution" rows="2" maxlength="5000" required aria-describedby="contribution-error"></textarea>
               <p class="field-error" id="contribution-error"></p>
             </div>
 
             <div class="field">
-              <label for="changed_mind">Oxirgi marta qachon o'z fikringizni o'zgartirgansiz va bunga nima sabab bo'lgan?</label>
+              <label for="changed_mind" data-i18n="changedMind">Oxirgi marta qachon o'z fikringizni o'zgartirgansiz va bunga nima sabab bo'lgan?</label>
               <textarea id="changed_mind" name="changed_mind" rows="2" maxlength="5000" required aria-describedby="changed_mind-error"></textarea>
               <p class="field-error" id="changed_mind-error"></p>
             </div>
 
             <div class="field">
-              <label for="weekly_availability">Origin uchun haftasiga qancha vaqt ajrata olasiz?</label>
+              <label for="weekly_availability" data-i18n="weeklyAvailability">Origin uchun haftasiga qancha vaqt ajrata olasiz?</label>
               <textarea id="weekly_availability" name="weekly_availability" rows="2" maxlength="5000" required aria-describedby="weekly_availability-error"></textarea>
               <p class="field-error" id="weekly_availability-error"></p>
             </div>
 
             <div class="field">
-              <label for="other">Yana biror gap (ixtiyoriy)</label>
+              <label for="other" data-i18n="other">Yana biror gap (ixtiyoriy)</label>
               <textarea id="other" name="other" rows="2" maxlength="5000"></textarea>
             </div>
 
-            <p class="draft-note">Qoralama shu qurilmada avtomatik saqlanadi.</p>
+            <p class="draft-note" data-i18n="draftNote">Qoralama shu qurilmada avtomatik saqlanadi.</p>
             <div class="actions">
               <p class="form-status" id="form-status" role="alert"></p>
               <div class="action-row">
-                <button type="button" id="save-draft">Hozircha saqlash</button>
-                <button type="submit" id="submit">Ariza yuborish</button>
+                <button type="button" id="save-draft" data-i18n="saveForNow">Hozircha saqlash</button>
+                <button type="submit" id="submit" data-i18n="submit">Ariza yuborish</button>
               </div>
               <p class="draft-saved" id="draft-saved" role="status"></p>
             </div>

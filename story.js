@@ -104,11 +104,48 @@
     });
   }
 
+  function textBands() {
+    const nodes = document.querySelectorAll(
+      "#copy .kicker, #copy .headline, #ariza .kicker, #ariza h2, #ariza label, #ariza textarea, #ariza input, #ariza button, #ariza .draft-note, #ariza .form-status"
+    );
+    const bands = [];
+    nodes.forEach((el) => {
+      if (el.hidden) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom < 64 || rect.top > height || rect.width < 2) return;
+      const bottom = el.id === "contribution" ? rect.bottom - 14 : rect.bottom;
+      bands.push({ top: rect.top, bottom, left: rect.left, right: rect.right });
+    });
+    return bands;
+  }
+
+  function clearLineY(preferred, bands) {
+    const pad = 7;
+    const hits = (y) => bands.some((band) => y >= band.top - pad && y <= band.bottom + pad);
+    if (preferred >= 72 && preferred <= height - 12 && !hits(preferred)) return preferred;
+    for (let delta = 4; delta <= height; delta += 4) {
+      const down = preferred + delta;
+      const up = preferred - delta;
+      if (down >= 72 && down <= height - 12 && !hits(down)) return down;
+      if (up >= 72 && up <= height - 12 && !hits(up)) return up;
+    }
+    return null;
+  }
+
   function fieldLine() {
-    if (!contribution) return line(metrics.gutter, height * 0.72, width - metrics.gutter, height * 0.72);
+    const bands = textBands();
+    if (!contribution) {
+      const y = clearLineY(height * 0.72, bands);
+      return y == null ? null : line(metrics.gutter, y, width - metrics.gutter, y);
+    }
     const rect = contribution.getBoundingClientRect();
-    const y = rect.bottom - 1;
-    return line(rect.left, y, rect.right, y);
+    const underlineVisible = rect.bottom - 1 >= 72 && rect.bottom - 1 <= height - 12;
+    const preferred = underlineVisible ? rect.bottom - 1 : height - 28;
+    const y = clearLineY(preferred, bands);
+    if (y == null) return null;
+    const left = underlineVisible ? rect.left : metrics.gutter;
+    const right = underlineVisible ? rect.right : width - metrics.gutter;
+    return line(left, y, right, y);
   }
 
   function originPoint() {
@@ -218,7 +255,7 @@
       sceneIndex = 5;
     } else {
       const p = phase(state.local);
-      if (p.name === "exit" && p.t > 0.45) visible = false;
+      if (p.name === "exit" && p.t > 0.45 && state.scene < 5) visible = false;
       if (p.name === "enter" && p.t < 0.2 && state.scene > 0) visible = false;
       if (state.scene === 0) {
         showSecond = state.local >= 0.42;
@@ -480,6 +517,20 @@
 
     const field = fieldLine();
     const t = smooth(clamp(state.local, 0, 1));
+    const applyBox = document.getElementById("ariza");
+    const applyRect = applyBox ? applyBox.getBoundingClientRect() : null;
+    const formTextOnScreen = Boolean(applyRect && applyRect.top < height && applyRect.bottom > 64);
+    if (!field) {
+      return {
+        points: shapes.openO[SEAT_COUNT - 1],
+        width: 2,
+        alpha: 0,
+        extras: [],
+      };
+    }
+    if (formTextOnScreen) {
+      return { points: field, width: 2, alpha: 1, extras: [] };
+    }
     return {
       points: mix(shapes.openO[SEAT_COUNT - 1], field, t),
       width: 2,
