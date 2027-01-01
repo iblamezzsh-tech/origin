@@ -15,7 +15,7 @@
   if (!canvas || !story || !stage) return;
 
   const LENGTH = 13.5;
-  const SEGMENTS = 180;
+  const SEGMENTS = 240;
 
   // When each text is on screen, on the 0..LENGTH timeline.
   const BEATS = {
@@ -39,8 +39,10 @@
   uniform float uDpr, uAspect, uR, uCount, uHero, uPhase, uTime;
   uniform float uFlat, uLit, uCurl, uCrowd, uRing, uSpread, uFly, uDeep;
   uniform float uFrom, uTo, uMix, uOrder;
+  uniform float uFocus, uBlur;
+  uniform vec2 uLook;
   uniform float uArrive, uPick, uOpen, uAmp, uTurn, uTilt, uLand;
-  out float vSide, vHalf, vTail, vAlong, vId, vBase, vComet;
+  out float vSide, vHalf, vSoft, vTail, vAlong, vId, vBase, vComet;
   out vec2 vNdc;
   const float SEG = ${SEGMENTS}.0;
   const float TAU = 6.2831853;
@@ -52,8 +54,21 @@
     y += a * (0.30 * sin(x * 1.15 + v * 2.6 + uPhase)
             + 0.15 * sin(x * 2.4 - v * 5.2 + uPhase * 1.4)
             + 0.05 * sin(x * 4.1 + v * 11.0 - uPhase * 0.7));
-    float z = a * 0.85 * sin(x * 0.9 - v * 4.4 + uPhase * 0.8);
+    float z = a * 1.15 * sin(x * 0.9 - v * 4.4 + uPhase * 0.8);
     return vec3(x, y, z);
+  }
+
+  // How much light the current point catches. Each scene sets it.
+  float gShade = 1.0;
+
+  // The O has volume: its lines wind around it like strands of a cable,
+  // lit from one side, with the far strands in shadow.
+  vec2 winding(float a, float v) {
+    float turn = v * TAU + a * 3.0 + uTime * 0.3;
+    float front = 0.5 + 0.5 * sin(turn + 0.5);
+    float key = 0.5 + 0.5 * cos(a - 3.9 - 0.5 * sin(uTime * 0.25));
+    gShade = (0.05 + front * front * front) * (0.22 + 1.5 * key * key);
+    return vec2(cos(turn), sin(turn)) * uR * 0.125;
   }
 
   // 0: the current, the line that leaves it, and the O it draws.
@@ -76,11 +91,18 @@
     }
     if (uRing > 0.5) {
       float a = t * TAU;
-      float r = uR * (1.0 + (v - 0.5) * 0.2 * uSpread);
-      return vec3(sin(a) * r, -cos(a) * r, -v * 30.0 * uDeep);
+      vec2 cable = winding(a, v) * uSpread;
+      gShade = mix(gShade, 1.0, smoothstep(0.0, 0.12, uFly));
+      float r = uR + cable.x;
+      return vec3(sin(a) * r, -cos(a) * r, cable.y - v * 30.0 * uDeep);
     }
     vec3 p = current(mix(-reach, reach, t), (v - 0.5) * 2.7, v);
+    // Once the current stops, the line that leaves it lights up its neighbours.
+    float near = (p.y + uR) * 2.6;
+    gShade = mix(1.0, 0.45 + 2.6 * exp(-near * near), uFlat);
     p.z -= uCurl * 0.6;
+    // A few lines pass right in front of the lens.
+    p.z += (1.0 - uFlat) * step(0.93, hash(id + 3.0)) * 1.3;
     return p;
   }
 
@@ -90,12 +112,13 @@
     float a = t * TAU;
     float h1 = hash(id), h2 = hash(id + 50.0), h3 = hash(id + 100.0), h4 = hash(id + 150.0);
     float corners = floor(3.0 + h4 * 5.0);
-    float lobes = 1.0 + (0.16 + 0.3 * h2) * cos(a * corners);
-    float girth = mix(0.09, 0.2, h3) * lobes;
+    float lobes = 1.0 + (0.1 + 0.2 * h2) * cos(a * corners);
+    float girth = mix(0.08, 0.17, h1) * lobes;
     vec3 shape = vec3(cos(a), sin(a), 0.5 * sin(a * 2.0 + h1 * 6.0)) * girth;
     float spin = uTime * (0.3 + h2 * 0.5) + h1 * TAU;
     shape.xz = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * shape.xz;
-    float z = mix(-5.5, 1.2, h3);
+    float z = mix(-10.0, 1.1, h3);
+    gShade = hero ? 1.0 : mix(0.22, 1.25, step(0.62, hash(id + 200.0)));
     float far = (3.0 - z) / 3.0;
     vec3 at = vec3((h1 - 0.5) * 2.3 * uAspect * far, (h2 - 0.5) * 2.3 * far, z);
     at.xy += 0.05 * vec2(sin(uTime * 0.6 + h4 * 9.0), cos(uTime * 0.5 + h1 * 9.0));
@@ -117,11 +140,14 @@
     float blip = 0.16 * sin(d * 2.2) * exp(-d * d * 0.35);
     float y = mix(-0.36 + blip, mix(-1.02, 0.02, v), uOpen);
     float z = mix(0.0, mix(0.9, -4.5, v), uOpen);
-    float hill = exp(-x * x * 0.55);
+    float hill = exp(-x * x * 0.4);
     float n = 0.5 + 0.5 * sin(x * 3.1 + v * 17.0 + uTime * 0.5);
     n *= 0.55 + 0.45 * sin(x * 7.3 - v * 29.0 - uTime * 0.7);
     n += 0.3 * sin(x * 13.0 + v * 41.0 + uTime);
-    return vec3(x, y + uAmp * hill * max(n, 0.0) * 0.62, z);
+    // Peaks catch the light, valleys stay dark.
+    float rise = hill * max(n, 0.0);
+    gShade = mix(1.0, 0.1 + 1.5 * smoothstep(0.1, 1.0, rise), uAmp);
+    return vec3(x, y + uAmp * rise * (uAspect < 0.8 ? 0.46 : 0.64), z);
   }
 
   // 4: every line is a floor. Seen from above, the building is the O.
@@ -131,11 +157,18 @@
     float c = abs(cos(a)), s = abs(sin(a));
     float box = pow(pow(c, power) + pow(s, power), -1.0 / power);
     bool tall = uAspect < 0.8;
-    float wide = tall ? uAspect * 0.46 : 0.36;
-    float high = tall ? 1.02 : 1.62;
-    float r = mix(wide * (1.0 - 0.38 * v) * box, uR * (1.0 + (v - 0.5) * 0.2), uTilt);
-    float y = (v - 0.5) * mix(high, 0.01, uTilt);
+    float wide = tall ? uAspect * 0.48 : 0.42;
+    float high = tall ? 1.02 : 1.46;
+    vec2 cable = winding(a, v);
+    float r = mix(wide * (1.0 - 0.38 * v) * box, uR + cable.x, uTilt);
+    float y = mix((v - 0.5) * high, cable.y, uTilt);
     float q = a + (v * 1.25 + uTurn) * (1.0 - uTilt);
+    // Flat faces: one in the light, one in half shadow, the far ones dark.
+    vec2 face = c > s ? vec2(sign(cos(a)), 0.0) : vec2(0.0, sign(sin(a)));
+    float twist = q - a;
+    face = vec2(face.x * cos(twist) - face.y * sin(twist), face.x * sin(twist) + face.y * cos(twist));
+    float facing = dot(face, vec2(-0.6, 0.8));
+    gShade = mix(0.07 + 1.15 * smoothstep(-0.1, 1.0, facing), gShade, uTilt);
     vec3 p = vec3(cos(q) * r, y, sin(q) * r);
     float lean = mix(0.34, 1.570796, uTilt);
     p.yz = vec2(p.y * cos(lean) - p.z * sin(lean), p.y * sin(lean) + p.z * cos(lean));
@@ -147,12 +180,15 @@
   vec3 rows(float t, float id, float v) {
     float reach = uAspect * 1.5 + 0.4;
     float y = (v - 0.5) * 2.7;
+    float near = (y + 0.82) * 2.2;
+    gShade = 0.5 + 2.2 * exp(-near * near);
     if (id == uHero) y = mix(y, -0.82, uLand);
     return vec3(mix(-reach, reach, t), y, 0.0);
   }
 
   vec3 scene(float k, float t, float id, float v, out float tail) {
     tail = 0.0;
+    gShade = 1.0;
     if (k < 1.0) return opening(t, id, v, tail);
     if (k < 2.5) return idea(t, id);
     if (k < 3.5) return signal(t, id, v);
@@ -170,29 +206,47 @@
   vec3 place(float t, float id, float v, float m, out float tail) {
     float other;
     vec3 p = scene(uFrom, t, id, v, tail);
-    return m > 0.0 ? mix(p, scene(uTo, t, id, v, other), m) : p;
+    if (m <= 0.0) return p;
+    float shade = gShade;
+    p = mix(p, scene(uTo, t, id, v, other), m);
+    gShade = mix(shade, gShade, m);
+    return p;
   }
 
   vec4 project(vec3 p) {
+    vec2 look = uLook * (1.0 - uFly);
+    p.xz = mat2(cos(look.x), sin(look.x), -sin(look.x), cos(look.x)) * p.xz;
+    p.yz = mat2(cos(look.y), sin(look.y), -sin(look.y), cos(look.y)) * p.yz;
     float roll = uFly * 0.7;
     p.xy = mat2(cos(roll), sin(roll), -sin(roll), cos(roll)) * p.xy;
     return vec4(p.x * 3.0 / uAspect, p.y * 3.0, 0.0, 3.0 - uFly * 31.0 - p.z);
   }
 
+  // A band of light that travels across the lines, from first to last.
+  float sweep(float v, float speed, float tight) {
+    float d = (v - fract(uTime * speed) * 1.5 + 0.25) * tight;
+    return exp(-d * d);
+  }
+
   // x: steady brightness, y: brightness of the light running along the line.
+  // Values above 1 glow.
   vec2 light(float k, float id, float w) {
     float h = hash(id + 9.0);
+    float v = (id + 0.5) / uCount;
     if (k < 1.0) {
       if (uRing > 0.5) {
-        float fog = mix(1.0, exp(-max(w, 0.0) * 0.075) * 1.7, smoothstep(0.0, 0.12, uFly));
-        return vec2(0.2 + 0.5 * h, 0.5) * uSpread * fog;
+        float fog = mix(1.0, exp(-max(w, 0.0) * 0.06) * 3.0, smoothstep(0.0, 0.12, uFly));
+        return vec2(0.07 + 0.3 * h * h * h, mix(0.9, 1.5, smoothstep(0.0, 0.12, uFly))) * uSpread * fog;
       }
-      return vec2(0.2 + 0.14 * h + uFlat * 0.2, 0.8 * (1.0 - uFlat)) * uCrowd;
+      return vec2(0.1 + 0.12 * h * h + uFlat * 0.02, 2.6 * (1.0 - uFlat)) * uCrowd;
     }
-    if (k < 2.5) return vec2(1.0 * exp(-max(w - 2.6, 0.0) * 0.2) * (1.0 - uPick * 0.9), 0.0);
-    if (k < 3.5) return vec2(mix(0.3, (0.3 + 0.5 * h) * exp(-max(w - 2.4, 0.0) * 0.2), uOpen), 0.5 * uOpen);
-    if (k < 4.5) return vec2(0.26 + 0.44 * h, 0.55);
-    return vec2(0.34 + 0.14 * h, 0.0) * uCrowd;
+    if (k < 2.5) return vec2(0.85 * exp(-max(w - 2.6, 0.0) * 0.16), 0.9) * (1.0 - uPick * 0.93);
+    if (k < 3.5) {
+      float fog = exp(-max(w - 2.2, 0.0) * 0.26);
+      return vec2(mix(0.02, (0.12 + 0.26 * h * h + 0.55 * sweep(v, 0.13, 8.0)) * fog, uOpen), 0.9 * uOpen * fog);
+    }
+    if (k < 4.5) return vec2(0.07 + 0.3 * h * h * h + (0.08 + 0.6 * sweep(v, 0.17, 12.0)) * (1.0 - uTilt), 0.9);
+    return vec2(0.12 + 0.12 * h * h, 0.0) * uCrowd;
   }
 
   void main() {
@@ -203,6 +257,7 @@
     float m = turnOf(id, v);
     float tail, unused;
     vec4 here = project(place(t, id, v, m, tail));
+    float shade = gShade;
     vec4 next = project(place(t + 0.5 / SEG, id, v, m, unused));
     vec4 prev = project(place(t - 0.5 / SEG, id, v, m, unused));
 
@@ -213,15 +268,19 @@
 
     float thin = mix(1.1, 2.4, smoothstep(0.0, 0.12, uFly));
     if (uFrom > 1.5 && uFrom < 2.5) thin = mix(2.2, thin, m);
-    float width = id == uHero ? mix(thin, 5.0, uLit) : thin;
+    float width = id == uHero ? mix(thin, 4.5, uLit) : thin;
     width *= uDpr * clamp(3.0 / w, 0.6, 7.0);
     vHalf = width * 0.5;
-    vSide = side * (vHalf + 1.0);
+    // Depth of field: lines away from the focus plane spread and soften.
+    float off = 1.0 - uFocus / max(w, 0.25);
+    vSoft = min(abs(off) * (off > 0.0 ? 0.35 : 1.0) * uBlur * uRes.y * 0.012, 16.0 * uDpr);
+    vSide = side * (vHalf + vSoft + 1.0);
     gl_Position = vec4(here.xy + normal * vSide * 2.0 / uRes * here.w, 0.0, here.w);
 
     vec2 glow = mix(light(uFrom, id, here.w), light(uTo, id, here.w), m);
-    vBase = id == uHero ? mix(glow.x, 1.0, uLit) : glow.x;
-    vComet = glow.y;
+    glow *= id == uHero ? mix(shade, 1.0, uLit) : shade;
+    vBase = id == uHero ? mix(glow.x, 1.9, uLit) : glow.x;
+    vComet = id == uHero ? mix(glow.y, 4.0, uLit) : glow.y;
     vTail = tail;
     vAlong = t;
     vId = id;
@@ -233,22 +292,80 @@
   uniform float uPhase, uTime, uTail, uFade, uRing;
   uniform vec3 uQuiet;
   uniform vec2 uQuietAt;
-  in float vSide, vHalf, vTail, vAlong, vId, vBase, vComet;
+  in float vSide, vHalf, vSoft, vTail, vAlong, vId, vBase, vComet;
   in vec2 vNdc;
   out vec4 color;
 
   float hash(float n) { return fract(sin(n * 127.1 + 3.7) * 43758.5453); }
 
   void main() {
-    float edge = clamp(vHalf + 0.5 - abs(vSide), 0.0, 1.0);
+    float edge = clamp((vHalf + vSoft + 0.5 - abs(vSide)) / (2.0 * vSoft + 1.0), 0.0, 1.0);
+    edge = mix(edge, edge * edge * (3.0 - 2.0 * edge), min(vSoft, 1.0)) * (vHalf + 0.5) / (vHalf + 0.5 + vSoft * 0.7);
     float laps = uRing > 0.5 ? 1.0 : 1.3;
     float run = uRing > 0.5 ? uTime * 0.16 : uPhase * 0.35;
-    float a = vBase + vComet * pow(fract(vAlong * laps - run + hash(vId)), 14.0);
+    float lap = fract(vAlong * laps - run + hash(vId));
+    float a = vBase + vComet * pow(lap, 14.0) * (1.0 - smoothstep(0.985, 1.0, lap));
     a *= 1.0 - uTail * step(0.5, vTail);
     // Keep the lines quiet behind the words.
     vec2 q = (vNdc - uQuietAt) / max(uQuiet.xy, vec2(0.001));
     a *= 1.0 - uQuiet.z * exp(-dot(q, q) * dot(q, q));
-    color = vec4(clamp(a * edge * uFade, 0.0, 1.0));
+    color = vec4(max(a * edge * uFade, 0.0));
+  }`;
+
+  // The picture is drawn as light first, then bloomed and graded like film.
+  const SCREEN = `#version 300 es
+  out vec2 vUv;
+  void main() {
+    vUv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+    gl_Position = vec4(vUv * 2.0 - 1.0, 0.0, 1.0);
+  }`;
+
+  const DOWN = `#version 300 es
+  precision highp float;
+  uniform sampler2D uImage;
+  uniform vec2 uTexel;
+  in vec2 vUv;
+  out vec4 color;
+  void main() {
+    vec4 c = texture(uImage, vUv) * 4.0;
+    c += texture(uImage, vUv + uTexel) + texture(uImage, vUv - uTexel);
+    c += texture(uImage, vUv + vec2(uTexel.x, -uTexel.y)) + texture(uImage, vUv + vec2(-uTexel.x, uTexel.y));
+    color = c / 8.0;
+  }`;
+
+  const UP = `#version 300 es
+  precision highp float;
+  uniform sampler2D uImage;
+  uniform vec2 uTexel;
+  in vec2 vUv;
+  out vec4 color;
+  void main() {
+    vec2 d = uTexel;
+    vec4 c = texture(uImage, vUv + vec2(d.x * 2.0, 0.0)) + texture(uImage, vUv - vec2(d.x * 2.0, 0.0));
+    c += texture(uImage, vUv + vec2(0.0, d.y * 2.0)) + texture(uImage, vUv - vec2(0.0, d.y * 2.0));
+    c += 2.0 * (texture(uImage, vUv + d) + texture(uImage, vUv - d));
+    c += 2.0 * (texture(uImage, vUv + vec2(d.x, -d.y)) + texture(uImage, vUv + vec2(-d.x, d.y)));
+    color = c / 12.0;
+  }`;
+
+  const GRADE = `#version 300 es
+  precision highp float;
+  uniform sampler2D uImage, uGlow;
+  uniform float uSeed, uGlowing;
+  in vec2 vUv;
+  out vec4 color;
+  float hash(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+  void main() {
+    float light = texture(uImage, vUv).r + texture(uGlow, vUv).r * uGlowing;
+    light = 1.0 - exp(-light * 1.55);
+    vec2 c = vUv - 0.5;
+    light *= 1.0 - dot(c, c) * 0.55;
+    light += (hash(gl_FragCoord.xy + uSeed) - 0.5) * (0.012 + 0.05 * light);
+    color = vec4(vec3(light), 1.0);
   }`;
 
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -259,7 +376,14 @@
   };
 
   let gl = null;
-  let uniforms = {};
+  let lines = null;
+  let down = null;
+  let up = null;
+  let grade = null;
+  let layers = [];
+  let quality = 1;
+  let pace = 0.0165;
+  const look = { x: 0, y: 0, toX: 0, toY: 0 };
   let count = 220;
   let size = { aspect: 1, dpr: 1, r: 0.7, hero: 0 };
   let now = 0;
@@ -280,25 +404,32 @@
     return shader;
   }
 
+  function build(vertex, fragment) {
+    const program = gl.createProgram();
+    gl.attachShader(program, compile(gl.VERTEX_SHADER, vertex));
+    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragment));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    const at = {};
+    const total = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < total; i += 1) {
+      const { name } = gl.getActiveUniform(program, i);
+      at[name] = gl.getUniformLocation(program, name);
+    }
+    return { program, at };
+  }
+
   function init() {
     gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
     if (!gl) return false;
     try {
-      const program = gl.createProgram();
-      gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
-      gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
-      gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
-      gl.useProgram(program);
-      uniforms = {};
-      const total = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
-      for (let i = 0; i < total; i += 1) {
-        const { name } = gl.getActiveUniform(program, i);
-        uniforms[name] = gl.getUniformLocation(program, name);
-      }
+      lines = build(VERTEX, FRAGMENT);
+      down = build(SCREEN, DOWN);
+      up = build(SCREEN, UP);
+      grade = build(SCREEN, GRADE);
+      layers = [];
       gl.bindVertexArray(gl.createVertexArray());
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.blendFunc(gl.ONE, gl.ONE);
       gl.clearColor(0, 0, 0, 1);
       return true;
     } catch (error) {
@@ -308,17 +439,68 @@
     }
   }
 
+  // Layer 0 is the picture; the rest are ever smaller copies for the glow.
+  function makeLayers(w, h) {
+    layers.forEach(({ texture, buffer }) => {
+      gl.deleteTexture(texture);
+      gl.deleteFramebuffer(buffer);
+    });
+    const deep = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
+    layers = [0, 1, 2, 3, 4, 5].map((level) => {
+      const lw = Math.max(2, w >> level);
+      const lh = Math.max(2, h >> level);
+      const texture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      if (deep) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, lw, lh, 0, gl.RED, gl.HALF_FLOAT, null);
+      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, lw, lh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const buffer = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+      return { texture, buffer, w: lw, h: lh };
+    });
+  }
+
+  function pass(shader, from, to) {
+    gl.useProgram(shader.program);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.buffer : null);
+    gl.viewport(0, 0, to ? to.w : canvas.width, to ? to.h : canvas.height);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, from.texture);
+    gl.uniform1i(shader.at.uImage, 0);
+    if (shader.at.uTexel) gl.uniform2f(shader.at.uTexel, 0.5 / from.w, 0.5 / from.h);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function finish() {
+    gl.disable(gl.BLEND);
+    for (let i = 1; i < layers.length; i += 1) pass(down, layers[i - 1], layers[i]);
+    gl.enable(gl.BLEND);
+    for (let i = layers.length - 1; i > 1; i -= 1) pass(up, layers[i], layers[i - 1]);
+    gl.disable(gl.BLEND);
+    gl.useProgram(grade.program);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, layers[1].texture);
+    gl.uniform1i(grade.at.uGlow, 1);
+    gl.uniform1f(grade.at.uGlowing, 0.28);
+    gl.uniform1f(grade.at.uSeed, (clock * 60) % 97);
+    pass(grade, layers[0], null);
+  }
+
   function measure() {
     const w = canvas.clientWidth || window.innerWidth;
     const h = canvas.clientHeight || window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3e6 / (w * h))) * quality;
     const aspect = w / h;
     const r = Math.min(0.76, aspect * 0.84);
-    count = w < 700 ? 150 : 220;
+    count = w < 700 ? 170 : 300;
     size = { aspect, dpr, r, hero: clamp(Math.round((0.5 - r / 2.7) * count - 0.5), 0, count - 1) };
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    makeLayers(canvas.width, canvas.height);
     stage.style.setProperty("--r", `${(r * h) / 2}px`);
   }
 
@@ -328,7 +510,7 @@
   }
 
   function set(name, ...values) {
-    const at = uniforms[name];
+    const at = lines.at[name];
     if (at !== undefined) gl[`uniform${values.length}f`](at, ...values);
   }
 
@@ -355,7 +537,7 @@
       const held = ramp(t, 1.3, 1.42) * (1 - ramp(t, 2.3, 2.68));
       return [(size.r * 0.95) / size.aspect, size.r * 0.42, 0.95 * held];
     }
-    if (t < 7) return [tall ? 1.1 : 0.72, 0.34, 0.9 * ramp(t, 5.1, 5.35)];
+    if (t < 7) return [tall ? 1.1 : 0.72, 0.42, 0.94 * ramp(t, 5.1, 5.35)];
     if (t > 8.65 && t < 10.4) {
       const held = 0.94 * ramp(t, 8.65, 8.85) * (1 - ramp(t, 9.9, 10.3));
       return tall ? [1.3, 0.24, held, 0, 0.62] : [0.66, 0.5, held, -0.58, 0];
@@ -373,6 +555,10 @@
     else if (t >= 5.15) from = to = 2;
 
     const opening = t < 5.15;
+    gl.useProgram(lines.program);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, layers[0].buffer);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.enable(gl.BLEND);
     gl.clear(gl.COLOR_BUFFER_BIT);
     set("uRes", canvas.width, canvas.height);
     set("uDpr", size.dpr);
@@ -397,6 +583,10 @@
     set("uCrowd", t < 6 ? 1 - ramp(t, 2.05, 2.68) : 1 - ramp(t, 12.5, 12.95));
     set("uFade", opening ? 1 - ramp(t, 4.85, 5.15) : ramp(t, 5.15, 5.45));
 
+    const flying = opening ? ramp(t, 4.15, 4.7) : 0;
+    set("uFocus", 3 + flying * 3);
+    set("uBlur", 1 - flying * 0.5);
+    set("uLook", look.x, look.y);
     set("uArrive", Math.pow(1 - linear(t, 5.15, 6.05), 2));
     set("uPick", ramp(t, 6.0, 6.6));
     set("uOpen", ramp(t, 7.72, 8.3));
@@ -414,6 +604,7 @@
     set("uQuietAt", qx, qy);
     set("uQuiet", qw, qh, strength);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEGMENTS + 1) * 2, count);
+    finish();
   }
 
   function tick(time) {
@@ -426,6 +617,17 @@
     // Soften wheel steps, but never lag behind a jump such as the apply link.
     now = Math.abs(gap) > 2 || Math.abs(gap) < 0.0005 ? target : now + gap * (1 - Math.exp(-dt * 11));
     clock += dt;
+    const ease = 1 - Math.exp(-dt * 3.5);
+    look.x += (look.toX - look.x) * ease;
+    look.y += (look.toY - look.y) * ease;
+    // Give up some sharpness before giving up smoothness.
+    // The first second is ignored: the page is still loading.
+    if (clock > 1) pace += (dt - pace) * 0.03;
+    if (pace > 0.0188 && quality > 0.55) {
+      quality *= 0.85;
+      pace = 0.0165;
+      measure();
+    }
     phase += dt * 0.55 * (now > 2.7 ? 1 : 1 - ramp(now, 1.14, 1.3));
     setBeats(now);
     draw(now);
@@ -459,6 +661,15 @@
     });
   }
 
+  window.addEventListener(
+    "pointermove",
+    (event) => {
+      if (event.pointerType !== "mouse") return;
+      look.toX = (event.clientX / window.innerWidth - 0.5) * 0.26;
+      look.toY = (event.clientY / window.innerHeight - 0.5) * -0.16;
+    },
+    { passive: true }
+  );
   // Watch the canvas itself: its box can settle after the window does.
   new ResizeObserver(() => {
     if (!running) return;

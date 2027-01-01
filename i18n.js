@@ -1,6 +1,9 @@
 // All page copy in Uzbek, English and Russian. index.html carries the Uzbek text too.
 window.ORIGIN_I18N = {
   uz: {
+    buildText: "Jamoa bo‘lib bitta haqiqiy mahsulot yaratamiz.",
+    proofText: "Odamlar bilan gaplashamiz va foydasi borligini tekshiramiz.",
+    ideasText: "Har kim o‘z g‘oyasini o‘rtaga tashlaydi.",
     ideas: "Yuzlab g‘oya.",
     pick: "Bittasini tanlaymiz.",
     test: "Odamlarga kerakmi?",
@@ -49,6 +52,9 @@ window.ORIGIN_I18N = {
     noscript: "Arizani yuborish uchun JavaScript kerak.",
   },
   en: {
+    buildText: "As a team, we make one real product.",
+    proofText: "We talk to people and check that it helps them.",
+    ideasText: "Everyone puts their ideas on the table.",
     ideas: "Hundreds of ideas.",
     pick: "We pick one.",
     test: "Do people need it?",
@@ -97,6 +103,9 @@ window.ORIGIN_I18N = {
     noscript: "This form needs JavaScript to be submitted.",
   },
   ru: {
+    buildText: "Командой создаём один настоящий продукт.",
+    proofText: "Говорим с людьми и проверяем, есть ли польза.",
+    ideasText: "Каждый выкладывает свои идеи.",
     ideas: "Сотни идей.",
     pick: "Выбираем одну.",
     test: "Это нужно людям?",
