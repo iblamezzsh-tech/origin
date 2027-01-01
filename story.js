@@ -298,7 +298,7 @@
   uniform float uWho, uFog;
   // The camera over the crowd: turn, height angle, distance, row in focus.
   uniform vec4 uCam;
-  uniform float uArrive, uPick, uOpen, uAmp, uTurn, uTilt, uLand;
+  uniform float uArrive, uPick, uOpen, uAmp, uTurn, uTilt;
   out float vSide, vHalf, vSoft, vTail, vAlong, vId, vBase, vComet;
   out vec2 vNdc;
   const float SEG = ${SEGMENTS}.0;
@@ -331,6 +331,14 @@
     return vec2(cos(turn), sin(turn)) * uR * 0.125;
   }
 
+  // The empty road: lines lie on the ground and run off into the dark. Those
+  // next to the one lit line catch its light.
+  vec3 ground(float x, float y, float v) {
+    float z = mix(0.85, -11.0, v);
+    gShade = 0.4 + 2.4 * exp(-z * z * 2.2);
+    return vec3(x, y, z);
+  }
+
   // 0: the current, the line that leaves it, and the O it draws.
   vec3 opening(float t, float id, float v, out float tail) {
     tail = 0.0;
@@ -357,9 +365,7 @@
       return vec3(sin(a) * r, -cos(a) * r, cable.y - v * 30.0 * uDeep);
     }
     vec3 p = current(mix(-reach, reach, t), (v - 0.5) * 2.7, v);
-    // Once the current stops, the line that leaves it lights up its neighbours.
-    float near = (p.y + uR) * 2.6;
-    gShade = mix(1.0, 0.45 + 2.6 * exp(-near * near), uFlat);
+    if (uFlat > 0.5) return ground(p.x * 2.5, -uR, v);
     p.z -= uCurl * 0.6;
     // A few lines pass right in front of the lens.
     p.z += (1.0 - uFlat) * step(0.93, hash(id + 3.0)) * 1.3;
@@ -496,11 +502,9 @@
   // 5: the identical lines return, then only one is left.
   vec3 rows(float t, float id, float v) {
     float reach = uAspect * 1.5 + 0.4;
-    float y = (v - 0.5) * 2.7;
-    float near = (y + 0.82) * 2.2;
-    gShade = 0.5 + 2.2 * exp(-near * near);
-    if (id == uHero) y = mix(y, -0.82, uLand);
-    return vec3(mix(-reach, reach, t), y, 0.0);
+    vec3 p = ground(mix(-reach, reach, t) * 2.5, -0.82, v);
+    if (id == uHero) p = vec3(p.x / 2.5, p.y, 0.0);
+    return p;
   }
 
   vec3 scene(float k, float t, float id, float v, out float tail) {
@@ -548,6 +552,12 @@
     return exp(-d * d);
   }
 
+  // Only the lane marks stay lit on the empty road.
+  vec2 lanes(float id, float w) {
+    if (!isLane(id)) return vec2(0.0);
+    return vec2(0.34, 0.9) * exp(-max(w - 2.6, 0.0) * 0.26) * uCrowd;
+  }
+
   // x: steady brightness, y: brightness of the light running along the line.
   // Values above 1 glow.
   vec2 light(float k, float id, float w) {
@@ -563,7 +573,8 @@
         float fog = mix(1.0, exp(-max(w, 0.0) * 0.06) * 3.0, smoothstep(0.0, 0.12, uFly));
         return vec2(0.07 + 0.3 * h * h * h, mix(0.9, 1.5, smoothstep(0.0, 0.12, uFly))) * uSpread * fog;
       }
-      return vec2(0.1 + 0.12 * h * h + uFlat * 0.02, 2.6 * (1.0 - uFlat)) * uCrowd;
+      if (uFlat > 0.5) return lanes(id, w);
+      return vec2(0.1 + 0.12 * h * h, 2.6);
     }
     if (k < 2.5) return vec2(0.85 * exp(-max(w - 2.6, 0.0) * 0.16), 0.9) * (1.0 - uPick * 0.93);
     if (k < 3.5) {
@@ -571,7 +582,7 @@
       return vec2(mix(0.02, (0.12 + 0.26 * h * h + 0.55 * sweep(v, 0.13, 8.0)) * fog, uOpen), 0.9 * uOpen * fog);
     }
     if (k < 4.5) return vec2(0.07 + 0.3 * h * h * h + (0.08 + 0.6 * sweep(v, 0.17, 12.0)) * (1.0 - uTilt), 0.9);
-    return vec2(0.12 + 0.12 * h * h, 0.0) * uCrowd;
+    return lanes(id, w);
   }
 
   void main() {
@@ -951,7 +962,6 @@
     set("uAmp", ramp(t, 7.85, 8.5));
     set("uTurn", t * 0.55 + clock * 0.12);
     set("uTilt", ramp(t, 10.55, 11.15));
-    set("uLand", ramp(t, 12.75, 13.3));
     set(
       "uLit",
       ramp(road, 2.84, 3.04) * (1 - ramp(t, 3.0, 3.35)) +
