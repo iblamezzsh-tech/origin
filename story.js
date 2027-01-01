@@ -1,6 +1,6 @@
 // One set of lines tells the whole story, from the first screen to the form:
-// a current becomes the road everyone takes (school, study, work), then stops;
-// one line leaves it and curls into an O, the camera flies through, the lines become ideas, a signal, a building, the O again, and
+// a current turns into a crowd walking the same road (school, study, work), one
+// of them lights up, the crowd straightens, and that one line leaves and curls into an O, the camera flies through, the lines become ideas, a signal, a building, the O again, and
 // finally a single line that leads into the application.
 // Scroll position decides every scene; time only adds idle movement.
 (() => {
@@ -17,15 +17,15 @@
   // The road is its own stretch of scroll. While it lasts, the rest of the
   // timeline stands still at ROAD_AT.
   const ROAD_AT = 1.2;
-  const ROAD = 3;
+  const ROAD = 3.6;
   const LENGTH = 13.5;
   const SEGMENTS = 240;
 
   // When each text is on screen: on the road, 0..ROAD.
   const STOPS = {
-    school: [0.36, 1.04],
-    study: [1.2, 1.86],
-    work: [2.0, 2.68],
+    school: [0.4, 1.04],
+    study: [1.34, 1.94],
+    work: [2.3, 2.9],
   };
 
   // And on the 0..LENGTH timeline.
@@ -44,97 +44,246 @@
     able: [12.6, 99],
   };
 
-  // Distance between two stops on the road.
-  const SPACE = 4.4;
+  // Everyone on the road is one line. The walk is drawn here once: three
+  // people (pupil, student, worker), FRAMES poses each, SEGMENTS + 1 points of
+  // x, y, z, pen down (1) or up (0). Ground is y = 0 and a grown-up is 1 tall.
+  const FRAMES = 16;
+  const PEOPLE = [
+    { thigh: 0.19, shin: 0.18, body: 0.74, head: 0.084, girth: 0.9, lean: 0.03, stride: 0.5 },
+    { thigh: 0.25, shin: 0.245, body: 1, head: 0.068, girth: 1, lean: 0.02, stride: 0.4 },
+    { thigh: 0.25, shin: 0.245, body: 1, head: 0.068, girth: 1.06, lean: 0.11, stride: 0.42 },
+  ];
 
-  // The road as drawings: every stroke is a list of [x, y] points, ground at 0.
-  // Returns SEGMENTS + 1 points of x, y, distance travelled, pen down (1) or up.
-  function trace(strokes) {
-    const NEAR = 0.006;
-    const points = [[-7, 0, 0]];
-    const toward = (a, b) => {
-      const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const k = Math.min(NEAR / d, 0.4);
-      return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, 1];
-    };
-    strokes.forEach((stroke) => {
-      const end = stroke.length - 1;
-      points.push([...stroke[0], 0], toward(stroke[0], stroke[1]));
-      for (let i = 1; i < end; i += 1) {
-        const [a, b, c] = [stroke[i - 1], stroke[i], stroke[i + 1]];
-        const turn = Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.atan2(c[1] - b[1], c[0] - b[0]);
-        // Points right beside a corner keep it sharp.
-        if (Math.cos(turn) < 0.9) points.push(toward(b, a), [...b, 1], toward(b, c));
-        else points.push([...b, 1]);
+  function smooth(points) {
+    const path = [];
+    for (let i = 0; i < points.length - 1; i += 1) {
+      const [a, b, c, d] = [points[Math.max(0, i - 1)], points[i], points[i + 1], points[Math.min(points.length - 1, i + 2)]];
+      for (let k = 0; k < 12; k += 1) {
+        const t = k / 12;
+        path.push(
+          [0, 1].map(
+            (n) =>
+              0.5 *
+              (2 * b[n] +
+                (c[n] - a[n]) * t +
+                (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * t * t +
+                (3 * b[n] - a[n] - 3 * c[n] + d[n]) * t * t * t)
+          )
+        );
       }
-      points.push(toward(stroke[end], stroke[end - 1]), [...stroke[end], 0]);
-    });
-    points.push([SPACE * 2 + 9, 0, 0]);
-    if (points.length > SEGMENTS + 1) throw new Error("The drawing has too many points");
-    while (points.length < SEGMENTS + 1) {
-      let widest = 1;
-      let most = 0;
-      for (let i = 1; i < points.length; i += 1) {
-        const d = Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
-        if (d > most) [most, widest] = [d, i];
-      }
-      const [a, b] = [points[widest - 1], points[widest]];
-      points.splice(widest, 0, a.map((value, i) => (value + b[i]) / 2));
     }
-    let far = 0;
-    return points.flatMap(([x, y, pen], i) => {
-      if (i) far += Math.hypot(x - points[i - 1][0], y - points[i - 1][1]);
-      return [x, y, far, pen];
-    });
+    path.push(points[points.length - 1]);
+    return path;
   }
 
-  // Row 0 is the road itself, which folds into a school, an open book and a
-  // row of offices. Rows 1 and 2 are the details drawn on the front.
-  function drawRoad() {
-    const at = (stop, list) => list.map(([x, y]) => [x + stop * SPACE, y]);
-    const curve = (steps, fn) => Array.from({ length: steps + 1 }, (_, i) => fn(i / steps));
-    const box = (x, y, w, h) => [[x, y], [x, y + h], [x + w, y + h], [x + w, y], [x, y]];
+  // Spread exactly `total` points evenly along a path, pen up at both ends.
+  function stroke(path, total, z) {
+    const far = [0];
+    for (let i = 1; i < path.length; i += 1) {
+      far.push(far[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+    }
+    const points = [];
+    let i = 1;
+    for (let k = 0; k < total - 2; k += 1) {
+      const want = (far[far.length - 1] * k) / (total - 3);
+      while (i < path.length - 1 && far[i] < want) i += 1;
+      const part = clamp((want - far[i - 1]) / (far[i] - far[i - 1] || 1), 0, 1);
+      points.push([0, 1].map((n) => path[i - 1][n] + (path[i][n] - path[i - 1][n]) * part).concat(z, 1));
+    }
+    const first = points[0];
+    const final = points[points.length - 1];
+    return [[first[0], first[1], z, 0], ...points, [final[0], final[1], z, 0]];
+  }
 
-    const school = [[-1, 0], [-1, 0.44], [-0.3, 0.44], [-0.3, 0.62], [0, 0.84], [0.3, 0.62], [0.3, 0.44], [1, 0.44], [1, 0]];
-    const leaf = (s) => 0.09 + 0.2 * Math.sin(Math.PI * Math.pow(s, 1.5));
-    const page = (bend, x, y) => {
-      const out = curve(7, (s) => [2 * s * (1 - s) * bend + s * s * x, 0.09 + 2 * s * (1 - s) * 0.5 + s * s * (y - 0.09)]);
-      return [...out, ...out.slice(0, -1).reverse()];
+  function inside([x, y], shape) {
+    let odd = false;
+    for (let i = 0, j = shape.length - 1; i < shape.length; j = i, i += 1) {
+      const [a, b] = [shape[i], shape[j]];
+      if (a[1] > y !== b[1] > y && x < ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1]) + a[0]) odd = !odd;
+    }
+    return odd;
+  }
+
+  function pose(kind, phase) {
+    const who = PEOPLE[kind];
+    const g = who.girth;
+    const go = (from, angle, d) => [from[0] + Math.sin(angle) * d, from[1] - Math.cos(angle) * d];
+    const off = (from, angle, d) => [from[0] + Math.cos(angle) * d, from[1] + Math.sin(angle) * d];
+    const soles = [];
+
+    const leg = (p, start, end) => {
+      const thigh = who.stride * Math.sin(p) + 0.05;
+      const shin = thigh - 0.1 - 0.95 * Math.pow(Math.max(0, Math.cos(p + 0.45)), 2);
+      const knee = go([0, 0], thigh, who.thigh);
+      const ankle = go(knee, shin, who.shin);
+      const pitch = 0.32 * Math.pow(Math.max(0, Math.cos(p - 1.5)), 4) - 0.95 * Math.pow(Math.max(0, Math.cos(p + 1.15)), 3);
+      const foot = (x, y) => [
+        ankle[0] + Math.cos(pitch) * x - Math.sin(pitch) * y,
+        ankle[1] + Math.sin(pitch) * x + Math.cos(pitch) * y,
+      ];
+      const k = (thigh + shin) / 2;
+      const heel = foot(-0.034, -0.036);
+      const toe = foot(0.108, -0.036);
+      soles.push(heel[1], toe[1]);
+      const top = [start, off(go([0, 0], thigh, who.thigh * 0.5), thigh, -0.064 * g)];
+      // The pupil wears shorts: the line crosses the leg at the hem and returns.
+      const hem = go([0, 0], thigh, who.thigh * 0.86);
+      const shorts = kind === 0 ? [off(hem, thigh, -0.064 * g), off(hem, thigh, 0.066 * g), off(hem, thigh, -0.04 * g)] : [];
+      const rest = [
+        off(knee, k, -0.04 * g),
+        off(go(knee, shin, who.shin * 0.35), shin, -0.046 * g),
+        off(ankle, shin, -0.024 * g),
+        heel,
+        foot(0.03, -0.036),
+        toe,
+        foot(0.1, -0.008),
+        foot(0.036, 0.014),
+        off(ankle, shin, 0.024 * g),
+        off(go(knee, shin, who.shin * 0.35), shin, 0.032 * g),
+        off(knee, k, 0.042 * g),
+        off(go([0, 0], thigh, who.thigh * 0.5), thigh, 0.058 * g),
+        end,
+      ];
+      return kind === 0 ? [...smooth([...top, shorts[0]]), shorts[1], ...smooth([shorts[2], ...rest])] : smooth([...top, ...rest]);
     };
-    const book = [
-      [-0.95, 0],
-      ...curve(14, (s) => [-0.95 * (1 - s), leaf(s)]),
-      ...page(-0.1, -0.62, 0.62).slice(1),
-      ...page(0.02, -0.16, 0.86).slice(1),
-      ...page(0.12, 0.4, 0.76).slice(1),
-      ...curve(14, (s) => [0.95 * s, leaf(1 - s)]).slice(1),
-      [0.95, 0],
-    ];
-    const blocks = [[-1.05, 0.34, 0.5], [-0.61, 0.34, 0.76], [-0.17, 0.34, 0.95], [0.27, 0.34, 0.68], [0.71, 0.34, 0.46]];
-    const offices = blocks.flatMap(([x, w, h]) => [[x, 0], [x, h], [x + w, h], [x + w, 0]]);
 
-    const front = [
-      box(-0.88, 0.15, 0.13, 0.16),
-      box(-0.68, 0.15, 0.13, 0.16),
-      box(-0.48, 0.15, 0.13, 0.16),
-      [[-0.09, 0], [-0.09, 0.26], [0.09, 0.26], [0.09, 0]],
-      curve(16, (s) => [0.085 * Math.sin(s * Math.PI * 2), 0.56 - 0.085 * Math.cos(s * Math.PI * 2)]),
-      [[0, 0.84], [0, 1.08], [0.23, 1.02], [0, 0.95]],
-      box(0.35, 0.15, 0.13, 0.16),
-      box(0.55, 0.15, 0.13, 0.16),
-      box(0.75, 0.15, 0.13, 0.16),
-    ];
-    const windows = blocks.flatMap(([x, , h]) =>
-      Array.from({ length: Math.floor((h - 0.1) / 0.13) }, (_, i) => h - 0.11 - i * 0.13).flatMap((y) => [
-        [[x + 0.07, y], [x + 0.15, y]],
-        [[x + 0.19, y], [x + 0.27, y]],
-      ])
+    const body = (x, y) => {
+      const [u, v] = [x * who.body * g, y * who.body];
+      return [u * Math.cos(who.lean) + v * Math.sin(who.lean), v * Math.cos(who.lean) - u * Math.sin(who.lean)];
+    };
+    const neck = body(0.005, 0.34);
+    const bow = kind === 2 ? 0.22 : 0;
+    const head = (x, y) => {
+      const [u, v] = [x * who.head, (y + 1.2) * who.head];
+      return [neck[0] + u * Math.cos(bow) + v * Math.sin(bow), neck[1] + v * Math.cos(bow) - u * Math.sin(bow)];
+    };
+
+    const shoulder = body(0, 0.285);
+    const arm = (p, hold) => {
+      const upper = (hold ? 0.14 : 0.5) * Math.sin(p) - (hold ? 0.02 : 0.06);
+      const lower = upper + (hold ? 0.1 : 0.34 + 0.22 * Math.sin(p));
+      const elbow = go(shoulder, upper, 0.155 * who.body);
+      const wrist = go(elbow, lower, 0.14 * who.body);
+      const hand = go(wrist, lower, 0.055 * who.body);
+      return {
+        hand,
+        path: smooth([
+          off(shoulder, upper, -0.034 * g),
+          off(elbow, upper, -0.027 * g),
+          off(wrist, lower, -0.018),
+          off(hand, lower, -0.012),
+          off(hand, lower, 0.014),
+          off(wrist, lower, 0.02),
+          off(elbow, lower, 0.026 * g),
+          off(shoulder, upper, 0.034 * g),
+        ]),
+      };
+    };
+
+    const back = body(-0.082, 0);
+    const front = body(0.068, 0);
+    const crotch = [0, -0.055];
+    const near = arm(phase + Math.PI, kind === 2);
+    const face = [head(0.2, -1.25), head(0.3, -0.95), head(0.72, -0.98), head(0.86, -0.62), head(0.84, -0.38), head(1.16, -0.2), head(0.9, 0.12)];
+    const nape = [head(-0.78, -0.35), head(-0.55, -0.8), body(-0.036, 0.345)];
+
+    let skull;
+    if (kind === 1) {
+      // A graduation cap, its tassel hanging in front.
+      const board = [head(1.75, 0.86), head(0.25, 1.2), head(-1.6, 0.9), head(-0.1, 0.52), head(1.75, 0.86)];
+      const swing = 0.14 * Math.sin(phase * 2);
+      skull = [
+        ...smooth([...face, head(0.9, 0.4)]),
+        head(0.86, 0.72),
+        ...board,
+        head(1.6 + swing, -0.05),
+        head(1.75, 0.86),
+        head(-0.1, 0.52),
+        head(-0.95, 0.72),
+        ...smooth([head(-0.95, 0.3), ...nape]),
+      ];
+    } else if (kind === 0) {
+      skull = [
+        ...smooth([...face, head(0.95, 0.4)]),
+        ...smooth([head(0.95, 0.4), head(0.45, 0.42), head(0.02, 0.22), head(-0.12, -0.22), head(-0.5, -0.5)]),
+        ...smooth([head(-0.12, -0.22), head(0.02, 0.22), head(0.45, 0.42), head(1.0, 0.42), head(1.12, 0.66), head(0.7, 1.0), head(0.1, 1.16), head(-0.55, 1.0), head(-0.96, 0.52), head(-1.0, 0.05), ...nape]),
+      ];
+    } else {
+      skull = [
+        ...smooth([...face, head(0.9, 0.5)]),
+        ...smooth([head(0.9, 0.5), head(0.35, 0.5), head(0, 0.1), head(-0.2, -0.3)]),
+        ...smooth([head(0, 0.1), head(0.35, 0.5), head(0.96, 0.56), head(0.9, 0.86), head(0.3, 1.14), head(-0.4, 1.06), head(-0.92, 0.6), head(-1.0, 0.1), ...nape]),
+      ];
+    }
+
+    let extra;
+    if (kind === 0) {
+      // A school bag that bounces a little.
+      const b = 0.008 * Math.sin(phase * 2);
+      extra = smooth([
+        body(-0.07, 0.3), body(-0.13, 0.335 + b), body(-0.23, 0.31 + b), body(-0.265, 0.2 + b), body(-0.26, 0.06 + b),
+        body(-0.2, 0.02 + b), body(-0.1, 0.03 + b), body(-0.078, 0.08), body(-0.084, 0.2), body(-0.06, 0.3), body(0.0, 0.325), body(0.05, 0.27), body(0.04, 0.16), body(-0.06, 0.07),
+      ]);
+    } else if (kind === 1) {
+      // The gown swings with the step.
+      const s = 0.03 * Math.sin(phase * 2);
+      extra = smooth([
+        body(-0.045, 0.335), body(-0.1, 0.25), body(-0.12, 0.05), body(-0.17 + s, -0.16), body(-0.235 + s, -0.33),
+        body(-0.13 + s, -0.3), body(-0.03 + s, -0.34), body(0.08 + s, -0.3), body(0.19 + s, -0.33),
+        body(0.135 + s, -0.14), body(0.1, 0.06), body(0.085, 0.24), body(0.03, 0.33),
+      ]);
+    } else {
+      // A briefcase in the near hand.
+      const [x, y] = near.hand;
+      const t = 0.1 * Math.sin(phase + Math.PI);
+      const at = (u, v) => [x + u * Math.cos(t) - v * Math.sin(t), y + u * Math.sin(t) + v * Math.cos(t)];
+      extra = [
+        at(-0.035, -0.035), at(-0.035, 0), at(0.035, 0), at(0.035, -0.035), at(0.13, -0.035), at(0.13, -0.19),
+        at(-0.13, -0.19), at(-0.13, -0.035), at(0.13, -0.035), at(0.13, -0.095), at(-0.13, -0.095),
+      ];
+    }
+
+    const parts = {
+      back: stroke(smooth([body(-0.036, 0.345), body(-0.088, 0.28), body(-0.085, 0.18), body(-0.066, 0.09), back]), 16, 0),
+      farLeg: stroke(leg(phase + Math.PI, back, crotch), 42, -0.04),
+      nearLeg: stroke(leg(phase, crotch, front), 42, 0.04),
+      front: stroke([back, ...smooth([front, body(0.07, 0.1), body(0.088, 0.22), body(0.06, 0.3), head(0.2, -1.25)])], 14, 0),
+      skull: stroke(skull, 46, 0),
+      nearArm: stroke(near.path, 24, 0.085),
+      farArm: stroke(arm(phase, false).path, 20, -0.085),
+      extra: stroke(extra, 37, kind === 2 ? 0.09 : 0.02),
+    };
+
+    // Lift the pen wherever a nearer part of the body is in front.
+    const trunk = [...parts.back, ...parts.front];
+    const hide = (name, ...covers) => {
+      parts[name].forEach((point) => {
+        if (covers.some((shape) => inside(point, shape))) point[3] = 0;
+      });
+    };
+    const bag = kind === 2 ? parts.extra : [];
+    const gown = kind === 1 ? parts.extra : [];
+    hide("farArm", trunk, parts.nearLeg, parts.nearArm, gown, bag, parts.skull);
+    hide("farLeg", parts.nearLeg, gown, bag, parts.nearArm);
+    hide("nearLeg", gown, bag, parts.nearArm);
+    hide("back", gown, parts.nearArm);
+    hide("front", gown, parts.nearArm);
+    if (kind !== 2) hide("extra", parts.nearArm);
+    else hide("nearArm", bag);
+    const line = Object.values(parts).flat();
+    const ground = Math.min(...soles);
+    line.forEach((point) => {
+      point[1] -= ground;
+    });
+    return line.flat();
+  }
+
+  function drawPeople() {
+    const poses = PEOPLE.flatMap((_, kind) =>
+      Array.from({ length: FRAMES }, (_, i) => pose(kind, (i / FRAMES) * Math.PI * 2)).flat()
     );
-    return new Float32Array([
-      ...trace([[[-6.9, 0], ...at(0, school), ...at(1, book), ...at(2, offices), [SPACE * 2 + 8.9, 0]]]),
-      ...trace(front),
-      ...trace(windows.map((list) => at(2, list))),
-    ]);
+    if (poses.length !== PEOPLE.length * FRAMES * (SEGMENTS + 1) * 4) throw new Error("A pose has the wrong number of points");
+    return new Float32Array(poses);
   }
 
   const VERTEX = `#version 300 es
@@ -145,14 +294,16 @@
   uniform float uFrom, uTo, uMix, uOrder;
   uniform float uFocus, uBlur;
   uniform vec2 uLook;
-  uniform sampler2D uRoute;
-  uniform float uStop;
+  uniform sampler2D uPeople;
+  uniform float uWho, uFog;
+  // The camera over the crowd: turn, height angle, distance, row in focus.
+  uniform vec4 uCam;
   uniform float uArrive, uPick, uOpen, uAmp, uTurn, uTilt, uLand;
   out float vSide, vHalf, vSoft, vTail, vAlong, vId, vBase, vComet;
   out vec2 vNdc;
   const float SEG = ${SEGMENTS}.0;
   const float TAU = 6.2831853;
-  const float SPACE = ${SPACE.toFixed(2)};
+  const int FRAMES = ${FRAMES};
 
   float hash(float n) { return fract(sin(n * 127.1 + 3.7) * 43758.5453); }
 
@@ -215,34 +366,60 @@
     return p;
   }
 
-  // 1: the road everyone takes. All lines run side by side and fold into
-  // every stop as the camera reaches it.
-  vec3 road(float t, float id, float v) {
-    float f = clamp(t, 0.0, 1.0) * SEG;
+  // 1: the road everyone takes. Every line is a person; all of them walk in
+  // step and turn from pupils into students into workers, row after row.
+  vec4 figure(int kind, float f, float frame) {
     int i = min(int(f), int(SEG) - 1);
-    int row = id < 2.0 ? int(id) + 1 : 0;
-    vec4 a = texelFetch(uRoute, ivec2(i, row), 0);
-    vec4 b = texelFetch(uRoute, ivec2(i + 1, row), 0);
-    vec4 q = mix(a, b, f - float(i));
-    float stop = clamp(floor(q.x / SPACE + 0.5), 0.0, 2.0);
-    float rise = 1.0 - smoothstep(0.25, 0.8, abs(stop - uStop));
-    float from = q.x - uStop * SPACE;
-    float x = clamp(from, -4.2, 7.0);
-    gAlong = (q.z + x - from) * 0.2;
-    // Light from the left: walls facing it are bright, the far walls dark.
-    vec2 d = b.xy - a.xy;
-    vec2 n = vec2(-d.y, d.x) / max(length(d), 0.0001);
-    float face = 0.1 + 0.3 * max(n.y, 0.0) + 0.5 * max(-n.x, 0.0);
-    // The pages of the book lie close together and add up.
-    if (stop == 1.0 && q.y > 0.02) face *= 0.6;
-    gShade = row > 0 ? q.w * rise : face + 7.0 * exp(-(id - 2.0) * 0.9);
-    bool tall = uAspect < 0.8;
-    float size = min(0.8, uAspect * 0.72);
-    vec3 p = vec3(x, q.y * rise, row > 0 ? 0.5 : mix(0.5, -0.9, v)) * size;
-    const float yaw = 0.36, pitch = 0.25;
-    p.xz = vec2(p.x * cos(yaw) + p.z * sin(yaw), p.z * cos(yaw) - p.x * sin(yaw));
-    p.yz = vec2(p.y * cos(pitch) - p.z * sin(pitch), p.y * sin(pitch) + p.z * cos(pitch));
-    p.y -= tall ? 0.34 : 0.5;
+    int a = int(frame) % FRAMES, b = (a + 1) % FRAMES;
+    vec4 one = mix(texelFetch(uPeople, ivec2(i, kind * FRAMES + a), 0), texelFetch(uPeople, ivec2(i + 1, kind * FRAMES + a), 0), f - float(i));
+    vec4 two = mix(texelFetch(uPeople, ivec2(i, kind * FRAMES + b), 0), texelFetch(uPeople, ivec2(i + 1, kind * FRAMES + b), 0), f - float(i));
+    return mix(one, two, fract(frame));
+  }
+
+  // Every sixth line stays on the ground and marks the lanes.
+  bool isLane(float id) { return mod(id, 6.0) > 4.5; }
+
+  const float LANES = 10.0;
+  float acrossLane() { return floor(floor(uCount / 6.0) * 5.0 / LANES); }
+
+  // The line that will leave walks in the middle of the crowd, so it trades
+  // places with whoever is there.
+  float seatOf(float id) {
+    float middle = 3.0 * acrossLane() + floor(acrossLane() * 0.5);
+    float seat = floor(middle / 5.0) * 6.0 + mod(middle, 5.0);
+    return id == uHero ? seat : id == seat ? uHero : id;
+  }
+
+  vec3 road(float t, float id) {
+    float across = acrossLane();
+    id = seatOf(id);
+
+    vec3 p;
+    if (isLane(id)) {
+      float lane = floor(id / 6.0) / floor(uCount / 6.0) * LANES;
+      p = vec3(mix(-13.0, 13.0, t), 0.0, 0.5 - lane);
+      gAlong = -t * 1.6;
+      gShade = 1.0;
+    } else {
+      float n = floor(id / 6.0) * 5.0 + mod(id, 6.0);
+      float lane = floor(n / across);
+      float column = mod(n, across) - floor(across * 0.5);
+      int kind = int(uWho);
+      float turn = clamp(fract(uWho) * 1.7 - 0.7 * (lane / LANES * 0.6 + 0.4 * (column / across + 0.5)), 0.0, 1.0);
+      turn = turn * turn * (3.0 - 2.0 * turn);
+      float f = clamp(t, 0.0, 1.0) * SEG;
+      float frame = fract(uTime * 0.82) * float(FRAMES);
+      vec4 q = figure(kind, f, frame);
+      if (turn > 0.0) q = mix(q, figure(kind + 1, f, frame), turn);
+      p = vec3(q.x + column * 0.8 + fract(lane * 0.382) * 0.8, q.y, q.z - lane);
+      gAlong = t;
+      gShade = q.w * (1.0 + 5.0 * turn * (1.0 - turn));
+    }
+    p = (p - vec3(0.0, 0.46, uCam.w)) * 1.22;
+    p.xz = vec2(p.x * cos(uCam.x) + p.z * sin(uCam.x), p.z * cos(uCam.x) - p.x * sin(uCam.x));
+    p.yz = vec2(p.y * cos(uCam.y) - p.z * sin(uCam.y), p.y * sin(uCam.y) + p.z * cos(uCam.y));
+    p.y -= 0.27 * (3.0 + uCam.z) / 3.0;
+    p.z -= uCam.z;
     return p;
   }
 
@@ -331,7 +508,7 @@
     gShade = 1.0;
     gAlong = t;
     if (k < 0.5) return opening(t, id, v, tail);
-    if (k < 1.5) return road(t, id, v);
+    if (k < 1.5) return road(t, id);
     if (k < 2.5) return idea(t, id);
     if (k < 3.5) return signal(t, id, v);
     if (k < 4.5) return tower(t, v);
@@ -376,7 +553,11 @@
   vec2 light(float k, float id, float w) {
     float h = hash(id + 9.0);
     float v = (id + 0.5) / uCount;
-    if (k > 0.5 && k < 1.5) return id < 2.0 ? vec2(1.7, 0.0) : vec2(0.14 + 0.3 * h * h * h, 1.3);
+    if (k > 0.5 && k < 1.5) {
+      // Nobody fills the lens, and the far rows sink into the dark.
+      float fog = exp(-max(w - 3.0 - uCam.z, 0.0) * uFog) * smoothstep(0.8, 1.9, w) * (1.0 - 0.72 * uLit);
+      return isLane(seatOf(id)) ? vec2(0.06, 0.8) * fog : vec2(1.15, 1.3) * fog;
+    }
     if (k < 1.0) {
       if (uRing > 0.5) {
         float fog = mix(1.0, exp(-max(w, 0.0) * 0.06) * 3.0, smoothstep(0.0, 0.12, uFly));
@@ -413,6 +594,8 @@
 
     float thin = mix(1.1, 2.4, smoothstep(0.0, 0.12, uFly));
     if (uFrom > 1.5 && uFrom < 2.5) thin = mix(2.2, thin, m);
+    if (uFrom == 1.0) thin = mix(2.3, thin, m);
+    if (uTo == 1.0 && uFrom < 1.0) thin = mix(thin, 2.3, m);
     float width = id == uHero ? mix(thin, 4.5, uLit) : thin;
     width *= uDpr * clamp(3.0 / w, 0.6, 7.0);
     vHalf = width * 0.5;
@@ -423,9 +606,10 @@
     gl_Position = vec4(here.xy + normal * vSide * 2.0 / uRes * here.w, 0.0, here.w);
 
     vec2 glow = mix(light(uFrom, id, here.w), light(uTo, id, here.w), m);
-    glow *= id == uHero ? mix(shade, 1.0, uLit) : shade;
-    vBase = id == uHero ? mix(glow.x, 1.9, uLit) : glow.x;
-    vComet = id == uHero ? mix(glow.y, 4.0, uLit) : glow.y;
+    glow *= shade;
+    float lift = uFrom == 1.0 ? mix(min(shade, 1.0), 1.0, m) : 1.0;
+    vBase = id == uHero ? mix(glow.x, 1.9 * lift, uLit) : glow.x;
+    vComet = id == uHero ? mix(glow.y, 4.0 * lift, uLit) : glow.y;
     vTail = tail;
     vId = id;
     vNdc = here.xy / w;
@@ -524,7 +708,7 @@
   let down = null;
   let up = null;
   let grade = null;
-  let route = null;
+  let people = null;
   let layers = [];
   let quality = 1;
   let pace = 0.0165;
@@ -576,8 +760,8 @@
       const texture = gl.createTexture();
       gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(gl.TEXTURE_2D, texture);
-      route = route || drawRoad();
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, SEGMENTS + 1, 3, 0, gl.RGBA, gl.FLOAT, route);
+      people = people || drawPeople();
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, SEGMENTS + 1, PEOPLE.length * FRAMES, 0, gl.RGBA, gl.FLOAT, people);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
       gl.activeTexture(gl.TEXTURE0);
@@ -690,7 +874,8 @@
   }
 
   // The dark patch behind words: radius x, radius y, strength, center.
-  function quietFor(t, tall) {
+  function quietFor(t, road, tall) {
+    if (road > 0 && road < ROAD) return [tall ? 1.1 : 0.62, 0.36, 0.95 * ramp(road, 0.3, 0.5) * (1 - ramp(road, 2.8, 2.95)), 0, 0.62];
     if (t < 1.35) return [tall ? 1.05 : 0.92, tall ? 0.56 : 0.58, 0.86 * (1 - ramp(t, 1.04, 1.2))];
     if (t < 3) {
       const held = ramp(t, 1.3, 1.42) * (1 - ramp(t, 2.3, 2.68));
@@ -714,7 +899,7 @@
     else if (t >= 6.9) [from, to, mix] = [2, 3, linear(t, 6.9, 7.3)];
     else if (t >= 5.15) from = to = 2;
     else if (road > 0 && road < 1.5) [from, to, mix] = [0, 1, linear(road, 0, 0.5)];
-    else if (road > 0 && road < ROAD) [from, to, mix] = [1, 0, linear(road, 2.6, ROAD)];
+    else if (road > 0 && road < ROAD) [from, to, mix] = [1, 0, linear(road, 3.08, ROAD)];
 
     const opening = t < 5.15;
     gl.useProgram(lines.program);
@@ -734,8 +919,16 @@
     set("uTo", to);
     set("uMix", mix);
     set("uOrder", from === 3 || from + to === 1 ? 1 : 0);
-    gl.uniform1i(lines.at.uRoute, 2);
-    set("uStop", ramp(road, 0.9, 1.36) + ramp(road, 1.72, 2.16) + (road - 1.5) * 0.04);
+    gl.uniform1i(lines.at.uPeople, 2);
+    set("uWho", linear(road, 0.92, 1.42) + linear(road, 1.82, 2.36));
+    // Eye level with the pupils, then up and back until the crowd has no end.
+    const one = ramp(road, 0.9, 1.5);
+    const two = ramp(road, 1.8, 2.6);
+    const shot = (a, b, c) => a + (b - a) * one + (c - b) * two;
+    const away = size.aspect < 0.8 ? 1.4 : 0;
+    const distance = shot(0, 1.3, 6.2) + away + road * 0.12;
+    set("uCam", shot(-0.46, -0.3, -0.56) - road * 0.03, shot(0.05, 0.2, 0.56), distance, shot(0, -0.4, -3.2));
+    set("uFog", shot(0.95, 0.75, 0.13));
 
     set("uFlat", road > 1.5 ? 1 : 0);
     set("uCurl", ramp(t, 1.75, 2.78));
@@ -748,8 +941,9 @@
     set("uFade", opening ? 1 - ramp(t, 4.85, 5.15) : ramp(t, 5.15, 5.45));
 
     const flying = opening ? ramp(t, 4.15, 4.7) : 0;
-    set("uFocus", 3 + flying * 3);
-    set("uBlur", 1 - flying * 0.5);
+    const walking = road > 0 && road < ROAD ? ramp(road, 0, 0.5) * (1 - ramp(road, 3.08, ROAD)) : 0;
+    set("uFocus", 3 + flying * 3 + walking * distance);
+    set("uBlur", 1 - flying * 0.5 + walking * 0.6);
     set("uLook", look.x, look.y);
     set("uArrive", Math.pow(1 - linear(t, 5.15, 6.05), 2));
     set("uPick", ramp(t, 6.0, 6.6));
@@ -760,11 +954,11 @@
     set("uLand", ramp(t, 12.75, 13.3));
     set(
       "uLit",
-      ramp(t, 1.5, 1.78) * (1 - ramp(t, 3.0, 3.35)) +
+      ramp(road, 2.84, 3.04) * (1 - ramp(t, 3.0, 3.35)) +
         ramp(t, 6.0, 6.4) * (1 - ramp(t, 7.8, 8.2)) +
         ramp(t, 12.4, 12.7)
     );
-    const [qw, qh, strength, qx = 0, qy = 0] = quietFor(t, size.aspect < 0.8);
+    const [qw, qh, strength, qx = 0, qy = 0] = quietFor(t, road, size.aspect < 0.8);
     set("uQuietAt", qx, qy);
     set("uQuiet", qw, qh, strength);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEGMENTS + 1) * 2, count);
