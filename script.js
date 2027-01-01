@@ -215,36 +215,8 @@
     document.getElementById("ariza").scrollIntoView();
   }
 
-  // The applicant's line in the next open seat grows with each required answer.
-  // It stays thinner than a taken seat: applying is not joining.
-  const seat = document.querySelector("#seat svg");
-  let yours = null;
-
-  function buildSeats() {
-    if (!seat) return;
-    const total = Number(config.SEAT_COUNT) || 10;
-    const taken = Number(config.MEMBER_COUNT) || 0;
-    const point = (turn, r) => {
-      const a = turn * Math.PI * 2;
-      return `${(Math.sin(a) * r).toFixed(2)} ${(-Math.cos(a) * r).toFixed(2)}`;
-    };
-    const add = (index, r, name) => {
-      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("d", `M${point((index + 0.035) / total, r)} A${r} ${r} 0 0 1 ${point((index + 0.965) / total, r)}`);
-      path.setAttribute("class", name);
-      seat.append(path);
-      return path;
-    };
-    for (let i = 0; i < total; i += 1) {
-      if (i < taken) add(i, 100, "taken");
-      else [93, 100, 107].forEach((r) => add(i, r, "open"));
-    }
-    if (taken < total) {
-      yours = add(taken, 100, "yours");
-      yours.setAttribute("pathLength", "1");
-      yours.style.strokeDasharray = "1 2";
-    }
-  }
+  // The applicant's line closes into an O, one required answer at a time.
+  const yours = document.querySelector("#seat .yours");
 
   function drawSeat() {
     if (!yours) return;
@@ -255,7 +227,6 @@
   }
 
   restoreDraft();
-  buildSeats();
   drawSeat();
 
   fields.forEach((field, index) => {

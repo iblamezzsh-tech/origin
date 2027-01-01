@@ -188,7 +188,8 @@ ol {
 }
 
 .beat {
-  padding: 12vh var(--gutter);
+  padding: 9vh var(--gutter);
+  font-size: clamp(3.6rem, 11vw, 11rem);
   text-align: center;
 }
 
@@ -200,39 +201,18 @@ ol {
   display: block;
 }
 
-.beat-you,
-.beat-name {
-  font-size: clamp(5rem, 20vw, 14rem);
-}
-
-.beat-origin p:last-child,
-.beat-seats p:last-child {
+.sub {
   max-width: 24em;
-  margin: 0.9em auto 0;
-  color: #fff;
+  margin: 1em auto 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.4;
   text-wrap: balance;
 }
 
-.beat-ten {
-  font-size: clamp(4rem, 14vw, 10rem);
-}
-
-.motion #field {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  display: block;
-  width: 100%;
-  height: 100vh;
-  height: 100lvh;
-  pointer-events: none;
-}
-
 .motion .story {
-  --screens: 7;
-  position: relative;
-  height: calc(var(--screens) * 100vh);
-  height: calc(var(--screens) * 100lvh);
+  height: 1070vh;
+  height: 1070lvh;
 }
 
 .motion .stage {
@@ -243,6 +223,14 @@ ol {
   overflow: hidden;
 }
 
+.motion #field {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .motion .beat {
   position: absolute;
   inset: 0;
@@ -250,7 +238,7 @@ ol {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0;
+  padding: 0 var(--gutter);
   will-change: opacity, transform;
 }
 
@@ -262,21 +250,49 @@ ol {
   font-size: calc(var(--r, 300px) * 0.56);
 }
 
-.motion .beat-name {
+.motion .big {
+  font-size: min(12.4vw, 30vh);
+}
+
+.motion .long {
+  font-size: min(8.4vw, 20vh);
+}
+
+.motion .upper {
+  padding-bottom: 14vh;
+}
+
+.motion .top-edge {
+  justify-content: flex-start;
+  padding-top: 13vh;
+}
+
+.motion .beside {
+  align-items: flex-start;
+  font-size: min(15vw, 44vh);
+  text-align: left;
+}
+
+.motion .beside .display {
+  max-width: 54vw;
+}
+
+.motion .in-ring {
+  font-size: calc(var(--r, 300px) * 0.38);
+}
+
+.motion .in-ring .display {
+  max-width: calc(var(--r, 300px) * 1.5);
+}
+
+.motion .in-ring .name {
   font-size: calc(var(--r, 300px) * 0.62);
 }
 
-.motion .beat-ten {
-  font-size: calc(var(--r, 300px) * 0.44);
-}
-
-.motion .beat-origin p:last-child,
-.motion .beat-seats p:last-child {
+.motion .in-ring .sub {
   max-width: calc(var(--r, 300px) * 1.3);
-  margin-top: 0.7em;
+  margin-top: 0.8em;
   font-size: clamp(15px, calc(var(--r, 300px) * 0.062), 26px);
-  font-weight: 500;
-  line-height: 1.35;
 }
 
 @media (max-aspect-ratio: 4/5) {
@@ -291,57 +307,30 @@ ol {
   :lang(ru) .beat-crowd {
     font-size: min(22.5vw, 21vh);
   }
-}
 
-/* Inside the O */
+  .motion .big {
+    font-size: min(22vw, 17vh);
+  }
 
-.inside {
-  position: relative;
-  z-index: 1;
-  padding: 6vh var(--gutter) 0;
-}
+  .motion .long {
+    font-size: min(18vw, 13vh);
+  }
 
-.step {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
-  padding-bottom: clamp(72px, 13vh, 150px);
-}
+  .motion .upper {
+    padding-bottom: 30vh;
+  }
 
-.step p,
-.claim p {
-  max-width: 34em;
-  font-size: clamp(18px, 1.5vw, 24px);
-  line-height: 1.5;
-  color: var(--soft);
-}
+  .motion .beside {
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 13vh;
+    font-size: min(25vw, 19vh);
+    text-align: center;
+  }
 
-/* The work gets louder as it gets more real. */
-.step-1 h2 {
-  font-size: clamp(3.6rem, 7.5vw, 9rem);
-}
-
-.step-2 h2 {
-  font-size: clamp(4.6rem, 11vw, 15rem);
-}
-
-.step-3 h2 {
-  margin-left: -0.03em;
-  margin-bottom: 0.1em;
-  font-size: min(31vw, 46rem);
-  line-height: 0.86;
-}
-
-.claims {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: clamp(56px, 7vw, 130px);
-  padding: 8vh 0 20vh;
-}
-
-.claim h2 {
-  margin-bottom: 24px;
-  font-size: clamp(3.4rem, 6.6vw, 8rem);
+  .motion .beside .display {
+    max-width: none;
+  }
 }
 
 /* Application */
@@ -349,7 +338,7 @@ ol {
 .apply {
   position: relative;
   z-index: 1;
-  padding: 0 var(--gutter) 120px;
+  padding: 9vh var(--gutter) 120px;
 }
 
 .apply > h2 {
@@ -490,22 +479,20 @@ textarea:focus {
   overflow: visible;
 }
 
-.seat path {
+.seat circle {
   fill: none;
   stroke: #fff;
 }
 
-.seat .open {
+.seat .trace {
   stroke-width: 1;
-  opacity: 0.5;
-}
-
-.seat .taken {
-  stroke-width: 15;
+  opacity: 0.35;
 }
 
 .seat .yours {
-  stroke-width: 5;
+  stroke-width: 9;
+  stroke-dasharray: 1.01 2;
+  stroke-dashoffset: 1;
   transition: stroke-dashoffset 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
@@ -532,7 +519,6 @@ textarea:focus {
 }
 
 @media (max-width: 860px) {
-  .claims,
   .application {
     grid-template-columns: minmax(0, 1fr);
   }

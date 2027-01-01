@@ -2,7 +2,9 @@
 
 A single-page application site for Origin. Plain HTML, CSS and JavaScript, with no build step.
 
-The opening is told by scrolling: a current of identical lines stops, one line leaves it and curls into an O with ten seats, and the camera flies through. The lines are drawn with WebGL2 in `story.js`, with no libraries. All text and the form are ordinary HTML. With reduced motion, without WebGL2 or without JavaScript, the same text reads as a normal page.
+The page is one scroll-driven scene up to the form. The same lines are a current, an O, hundreds of ideas, a signal, a building, the O again and the single line that leads into the application. They are drawn with WebGL2 in `story.js`, with no libraries. All text and the form are ordinary HTML. With reduced motion, without WebGL2 or without JavaScript, the same text reads as a normal page.
+
+Text timings are in `BEATS` in `story.js`; the scroll length is `.motion .story` in `styles.css`.
 
 The whole page is available in Uzbek, English and Russian.
 
@@ -29,16 +31,12 @@ Age is required and must be a whole number. There is no age range.
 
 Unfinished answers stay in `localStorage` under `origin-application-draft`, including the language used on the form. A draft saved by the previous site, with the same answer fields, is restored. The draft is cleared only after a successful submission. The chosen form language is stored separately under `origin-language`.
 
-## When someone joins
-
-Raise `MEMBER_COUNT` in `config.js` and update the `seats` text in `i18n.js` and `index.html`.
-
 ## Files
 
 - `index.html`: page content and form
 - `styles.css`: layout and type
-- `config.js`: form endpoint and seat counts
-- `story.js`: the scroll-driven opening
-- `script.js`: form handling, drafts, language and the applicant's seat
+- `config.js`: form endpoint
+- `story.js`: the scroll-driven story
+- `script.js`: form handling, drafts, language and the line that closes into an O
 - `i18n.js`: all copy in three languages
 - `fonts/`: self-hosted Sofia Sans Extra Condensed and Inter
