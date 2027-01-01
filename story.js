@@ -732,7 +732,8 @@
   let last = 0;
   let frame = 0;
   let running = false;
-  let visible = true;
+  let beaten = 0;
+  let failed = false;
 
   function compile(type, source) {
     const shader = gl.createShader(type);
@@ -854,6 +855,8 @@
 
   function scrolled() {
     const travel = story.offsetHeight - stage.offsetHeight;
+    // A hidden page has no height yet.
+    if (!(travel > 0)) return 0;
     return clamp(-story.getBoundingClientRect().top / travel, 0, 1) * (LENGTH + ROAD);
   }
 
@@ -871,7 +874,9 @@
     beats.forEach((el) => {
       const name = el.dataset.beat;
       const t = STOPS[name] ? road : main;
-      const [from, to] = STOPS[name] || BEATS[name];
+      const span = STOPS[name] || BEATS[name];
+      if (!span) return;
+      const [from, to] = span;
       const shown = Math.min(ramp(t, from, from + 0.1), 1 - ramp(t, to - 0.1, to));
       const along = linear(t, Math.max(from, 0), Math.min(to, LENGTH));
       el.style.opacity = shown.toFixed(3);
@@ -975,10 +980,28 @@
     finish();
   }
 
+  // The next frame is booked before this one is drawn, so one bad frame can
+  // never stop the story.
   function tick(time) {
     frame = 0;
     if (!running) return;
-    const dt = Math.min(0.05, last ? (time - last) / 1000 : 0.016);
+    request();
+    beaten = performance.now();
+    const shown = stage.getBoundingClientRect().bottom > 0 && canvas.clientWidth > 0;
+    if (!shown) {
+      last = 0;
+      return;
+    }
+    try {
+      advance(time);
+    } catch (error) {
+      if (!failed) console.error(error);
+      failed = true;
+    }
+  }
+
+  function advance(time) {
+    const dt = clamp(last ? (time - last) / 1000 : 0.016, 0, 0.05);
     last = time;
     const target = scrolled();
     const gap = target - now;
@@ -1000,11 +1023,10 @@
     phase += dt * 0.55 * (t > 2.7 ? 1 : 1 - ramp(t, 1.2, 1.3));
     setBeats(now);
     draw(now);
-    request();
   }
 
   function request() {
-    if (!frame && running && visible) frame = window.requestAnimationFrame(tick);
+    if (!frame && running) frame = window.requestAnimationFrame(tick);
   }
 
   function start() {
@@ -1045,11 +1067,15 @@
     measure();
     draw(now);
   }).observe(canvas);
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    last = 0;
-    request();
-  }).observe(stage);
+  // If the browser ever drops a frame request, scrolling starts the loop again.
+  function wake() {
+    if (!running || performance.now() - beaten < 250) return;
+    window.cancelAnimationFrame(frame);
+    tick(performance.now());
+  }
+  window.addEventListener("scroll", wake, { passive: true });
+  window.addEventListener("pageshow", wake);
+  document.addEventListener("visibilitychange", wake);
   canvas.addEventListener("webglcontextlost", (event) => {
     // Phones drop the context under memory pressure. The page stays readable
     // without the animation, and the animation returns when the context does.
