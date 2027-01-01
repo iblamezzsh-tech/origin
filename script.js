@@ -37,7 +37,7 @@
   function applyLanguage(code, persist) {
     if (!LANGUAGES.includes(code)) return;
     language = code;
-    document.documentElement.lang = "uz";
+    document.documentElement.lang = code;
     document.querySelectorAll("[data-i18n]").forEach((el) => {
       el.textContent = t(el.dataset.i18n);
     });
@@ -208,12 +208,55 @@
 
   function showConfirmation() {
     form.hidden = true;
+    document.getElementById("apply-heading").hidden = true;
+    document.querySelector("#seat p").hidden = true;
     confirmation.hidden = false;
     confirmation.focus({ preventScroll: true });
-    if (window.ORIGIN_STORY) window.ORIGIN_STORY.markAccepted();
+    document.getElementById("ariza").scrollIntoView();
+  }
+
+  // The applicant's line in the next open seat grows with each required answer.
+  // It stays thinner than a taken seat: applying is not joining.
+  const seat = document.querySelector("#seat svg");
+  let yours = null;
+
+  function buildSeats() {
+    if (!seat) return;
+    const total = Number(config.SEAT_COUNT) || 10;
+    const taken = Number(config.MEMBER_COUNT) || 0;
+    const point = (turn, r) => {
+      const a = turn * Math.PI * 2;
+      return `${(Math.sin(a) * r).toFixed(2)} ${(-Math.cos(a) * r).toFixed(2)}`;
+    };
+    const add = (index, r, name) => {
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", `M${point((index + 0.035) / total, r)} A${r} ${r} 0 0 1 ${point((index + 0.965) / total, r)}`);
+      path.setAttribute("class", name);
+      seat.append(path);
+      return path;
+    };
+    for (let i = 0; i < total; i += 1) {
+      if (i < taken) add(i, 100, "taken");
+      else [93, 100, 107].forEach((r) => add(i, r, "open"));
+    }
+    if (taken < total) {
+      yours = add(taken, 100, "yours");
+      yours.setAttribute("pathLength", "1");
+      yours.style.strokeDasharray = "1 2";
+    }
+  }
+
+  function drawSeat() {
+    if (!yours) return;
+    const required = fields.filter((field) => field.required);
+    const done = required.filter((field) => !validate(field)).length;
+    yours.style.strokeDashoffset = String(1 - done / required.length);
+    yours.style.visibility = done ? "visible" : "hidden";
   }
 
   restoreDraft();
+  buildSeats();
+  drawSeat();
 
   fields.forEach((field, index) => {
     field.addEventListener("input", () => {
@@ -226,7 +269,7 @@
       }
       clearTimeout(draftTimer);
       draftTimer = setTimeout(writeDraft, DRAFT_DELAY_MS);
-      if (window.ORIGIN_STORY) window.ORIGIN_STORY.redraw();
+      drawSeat();
     });
     if (field.tagName === "INPUT") {
       field.addEventListener("keydown", (event) => {

@@ -6,7 +6,7 @@
     <title>Origin — birga bitta haqiqiy mahsulot quradigan yopiq jamoa</title>
     <meta
       name="description"
-      content="Origin: birga bitta haqiqiy mahsulot quradigan yopiq jamoa. Ko'pi bilan 10 kishi. Bugun jamoa, maqsad — Origin kompaniyasi."
+      content="Origin: birga bitta haqiqiy mahsulot quradigan yopiq jamoa. Ko‘pi bilan 10 kishi. Bugun jamoa, maqsad — Origin kompaniyasi."
     />
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
@@ -14,7 +14,7 @@
     <meta property="og:title" content="Origin — birga bitta haqiqiy mahsulot quradigan yopiq jamoa" />
     <meta
       property="og:description"
-      content="Origin: birga bitta haqiqiy mahsulot quradigan yopiq jamoa. Ko'pi bilan 10 kishi."
+      content="Origin: birga bitta haqiqiy mahsulot quradigan yopiq jamoa. Ko‘pi bilan 10 kishi."
     />
     <meta property="og:image" content="share.png" />
     <meta property="og:locale" content="uz_UZ" />
@@ -22,7 +22,7 @@
     <meta name="twitter:title" content="Origin — birga bitta haqiqiy mahsulot quradigan yopiq jamoa" />
     <meta
       name="twitter:description"
-      content="Origin: birga bitta haqiqiy mahsulot quradigan yopiq jamoa. Ko'pi bilan 10 kishi."
+      content="Origin: birga bitta haqiqiy mahsulot quradigan yopiq jamoa. Ko‘pi bilan 10 kishi."
     />
     <meta name="twitter:image" content="share.png" />
     <link rel="icon" href="favicon.ico" sizes="32x32" />
@@ -30,26 +30,23 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180" />
     <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="fonts/inter-latin-ext.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/sofia-xcond-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="styles.css" />
     <script>
-      document.documentElement.classList.add("js");
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         document.documentElement.classList.add("motion");
       }
     </script>
     <script src="config.js" defer></script>
     <script src="i18n.js" defer></script>
-    <script src="vendor/gsap.min.js" defer></script>
-    <script src="vendor/ScrollTrigger.min.js" defer></script>
     <script src="story.js" defer></script>
     <script src="script.js" defer></script>
   </head>
   <body>
-    <a class="skip" href="#ariza" data-i18n="skip">Arizaga o'tish</a>
+    <a class="skip" href="#ariza" data-i18n="skip">Arizaga o‘tish</a>
 
     <header class="top">
-      <a class="wordmark" href="#nega" lang="en" translate="no">Origin</a>
+      <a class="wordmark" href="#story" lang="en" translate="no">Origin</a>
       <div class="top-end">
         <div class="langs" id="langs" role="group" aria-label="Til" data-i18n-label="language">
           <button type="button" class="lang" data-lang="uz" lang="uz" aria-pressed="true">UZ</button>
@@ -60,53 +57,56 @@
       </div>
     </header>
 
-    <canvas id="lines" aria-hidden="true"></canvas>
+    <canvas id="field" aria-hidden="true"></canvas>
 
     <main>
-      <div class="story" id="story">
+      <section class="story" id="story">
         <div class="stage" id="stage">
-          <div class="copy" id="copy" aria-hidden="true">
-            <p class="kicker" id="copy-kicker"></p>
-            <h1 class="headline" id="copy-line-a"></h1>
-            <p class="headline follow" id="copy-line-b"></p>
+          <h1 class="beat beat-crowd display" data-beat="crowd">
+            <span class="row"><span data-i18n="crowd1">Hamma</span> <span data-i18n="crowd2">bir xil</span></span>
+            <span class="row"><span data-i18n="crowd3">yo‘ldan</span> <span data-i18n="crowd4">ketyapti.</span></span>
+          </h1>
+          <p class="beat beat-you display" data-beat="you" data-i18n="you">Sen-chi?</p>
+          <div class="beat beat-origin" data-beat="origin">
+            <p class="beat-name display" lang="en" translate="no">Origin</p>
+            <p data-i18n="what">Birga bitta haqiqiy mahsulot quradigan yopiq jamoa.</p>
+          </div>
+          <div class="beat beat-seats" data-beat="seats">
+            <p class="beat-ten display" data-i18n="ten">10 ta o‘rin.</p>
+            <p data-i18n="seats">Birinchisi band. To‘qqiztasi ochiq.</p>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="plain" id="plain">
-        <section class="plain-scene" id="nega">
-          <p class="kicker">Nega?</p>
-          <h1>Hamma bir xil yo'ldan ketyapti.</h1>
-          <p class="follow">Sen-chi?</p>
-        </section>
-        <section class="plain-scene" id="nima">
-          <p class="kicker">Origin nima?</p>
-          <h2>Origin: birga bitta haqiqiy mahsulot quradigan yopiq jamoa.</h2>
-        </section>
-        <section class="plain-scene" id="kimlar">
-          <p class="kicker">Kimlar uchun?</p>
-          <h2>Nimadir qurayotgan yoki qurmoqchi bo'lganlar uchun. Ko'pi bilan 10 kishi.</h2>
-        </section>
-        <section class="plain-scene" id="qanday">
-          <p class="kicker">Qanday ishlaymiz?</p>
-          <h2>G'oya tanlaymiz.</h2>
-          <p>Kerakligini tekshiramiz.</p>
-          <p>Quramiz.</p>
-        </section>
-        <section class="plain-scene" id="keyin">
-          <p class="kicker">Keyin nima?</p>
-          <h2>Venture dasturlar va investorlarga chiqamiz.</h2>
-          <p>Maqsad: Origin kompaniyasi.</p>
-        </section>
-        <section class="plain-scene" id="kerak">
-          <p class="kicker">Kim kerak?</p>
-          <h2>Diplom emas. Fikrlashing va qila olishing muhim.</h2>
-        </section>
-      </div>
+      <section class="inside" id="inside">
+        <ol>
+          <li class="step step-1">
+            <h2 class="display" data-i18n="step1">G‘oya tanlaymiz.</h2>
+            <p data-i18n="step1Text">Bozorni tahlil qilamiz, g‘oyalarimizni o‘rtaga tashlaymiz va ulardan bittasini tanlaymiz.</p>
+          </li>
+          <li class="step step-2">
+            <h2 class="display" data-i18n="step2">Kerakligini tekshiramiz.</h2>
+            <p data-i18n="step2Text">Bu mahsulot odamlarga rostdan kerakmi? Foydasi bormi? Javob topmaguncha qurmaymiz.</p>
+          </li>
+          <li class="step step-3">
+            <h2 class="display" data-i18n="step3">Quramiz.</h2>
+            <p data-i18n="step3Text">Mahsulotni jamoa bo‘lib yaratamiz. Venture dasturlari va investorlar ishtirokidagi loyihalarda qatnashamiz.</p>
+          </li>
+        </ol>
+        <div class="claims">
+          <div class="claim">
+            <h2 class="display" data-i18n="future">Bugun jamoa. Ertaga kompaniya.</h2>
+            <p data-i18n="futureText">Maqsad: bitta mahsulot ustida bir-birini sinagan jamoadan Origin kompaniyasini qurish.</p>
+          </div>
+          <div class="claim">
+            <h2 class="display" data-i18n="who">Diplom hal qilmaydi.</h2>
+            <p data-i18n="whoText">Reyting va pul ham. Qanday fikrlashing va nimani amalga oshira olishing muhim.</p>
+          </div>
+        </div>
+      </section>
 
       <section class="apply" id="ariza">
-        <p class="kicker">Ariza</p>
-        <h2 id="apply-heading">Jamoaga nima olib kelasan?</h2>
+        <h2 class="display" id="apply-heading" data-i18n="applyHeading">Jamoaga nima olib kelasan?</h2>
 
         <noscript>
           <p class="form-status" data-i18n="noscript">Arizani yuborish uchun JavaScript kerak.</p>
@@ -145,22 +145,39 @@
                 />
                 <p class="field-error" id="age-error"></p>
               </div>
+              <div class="subfield contact">
+                <label for="contact" data-i18n="contact">Telegram yoki telefon raqam</label>
+                <input
+                  id="contact"
+                  name="contact"
+                  type="text"
+                  autocomplete="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  maxlength="120"
+                  placeholder="@username"
+                  enterkeyhint="next"
+                  required
+                  aria-describedby="contact-error"
+                />
+                <p class="field-error" id="contact-error"></p>
+              </div>
             </div>
 
             <div class="field">
-              <label for="current" data-i18n="current">Hozir nima ustida ishlayapsiz, nimani o'rganyapsiz yoki nima haqida jiddiy o'ylayapsiz?</label>
+              <label for="current" data-i18n="current">Hozir nima ustida ishlayapsiz, nimani o‘rganyapsiz yoki nima haqida jiddiy o‘ylayapsiz?</label>
               <textarea id="current" name="current" rows="2" maxlength="5000" required aria-describedby="current-error"></textarea>
               <p class="field-error" id="current-error"></p>
             </div>
 
             <div class="field">
-              <label for="follow_through" data-i18n="followThrough">O'zingiz boshlab, oxiriga yetkazgan bir ishingiz haqida yozing.</label>
+              <label for="follow_through" data-i18n="followThrough">O‘zingiz boshlab, oxiriga yetkazgan bir ishingiz haqida yozing.</label>
               <textarea id="follow_through" name="follow_through" rows="2" maxlength="5000" required aria-describedby="follow_through-error"></textarea>
               <p class="field-error" id="follow_through-error"></p>
             </div>
 
             <div class="field">
-              <label for="disagreement" data-i18n="disagreement">Atrofingizdagi ko'pchilik ishonadigan, lekin siz qo'shilmaydigan fikr qaysi?</label>
+              <label for="disagreement" data-i18n="disagreement">Atrofingizdagi ko‘pchilik ishonadigan, lekin siz qo‘shilmaydigan fikr qaysi?</label>
               <textarea id="disagreement" name="disagreement" rows="2" maxlength="5000" required aria-describedby="disagreement-error"></textarea>
               <p class="field-error" id="disagreement-error"></p>
             </div>
@@ -178,7 +195,7 @@
             </div>
 
             <div class="field">
-              <label for="changed_mind" data-i18n="changedMind">Oxirgi marta qachon o'z fikringizni o'zgartirgansiz va bunga nima sabab bo'lgan?</label>
+              <label for="changed_mind" data-i18n="changedMind">Oxirgi marta qachon o‘z fikringizni o‘zgartirgansiz va bunga nima sabab bo‘lgan?</label>
               <textarea id="changed_mind" name="changed_mind" rows="2" maxlength="5000" required aria-describedby="changed_mind-error"></textarea>
               <p class="field-error" id="changed_mind-error"></p>
             </div>
@@ -206,9 +223,14 @@
           </form>
 
           <div class="confirmation" id="confirmation" tabindex="-1" hidden>
-            <p class="kicker">Yakun</p>
-            <h2>Arizang yetib keldi. Mos kelsa, suhbatga chaqiramiz.</h2>
+            <h3 class="display" data-i18n="doneTitle">Arizang yetib keldi.</h3>
+            <p data-i18n="doneText">Mos kelsa, suhbatga chaqiramiz.</p>
           </div>
+
+          <aside class="seat" id="seat">
+            <svg viewBox="-110 -110 220 220" aria-hidden="true"></svg>
+            <p data-i18n="seatNote">Javob yozganing sari bo‘sh o‘rinda sening chizig‘ing paydo bo‘ladi.</p>
+          </aside>
         </div>
       </section>
     </main>
