@@ -245,13 +245,13 @@
 
     const parts = {
       back: stroke(smooth([body(-0.036, 0.345), body(-0.088, 0.28), body(-0.085, 0.18), body(-0.066, 0.09), back]), 16, 0),
-      farLeg: stroke(leg(phase + Math.PI, back, crotch), 42, -0.04),
-      nearLeg: stroke(leg(phase, crotch, front), 42, 0.04),
+      farLeg: stroke(leg(phase + Math.PI, back, crotch), 42, -0.015),
+      nearLeg: stroke(leg(phase, crotch, front), 42, 0.015),
       front: stroke([back, ...smooth([front, body(0.07, 0.1), body(0.088, 0.22), body(0.06, 0.3), head(0.2, -1.25)])], 14, 0),
       skull: stroke(skull, 46, 0),
-      nearArm: stroke(near.path, 24, 0.085),
-      farArm: stroke(arm(phase, false).path, 20, -0.085),
-      extra: stroke(extra, 37, kind === 2 ? 0.09 : 0.02),
+      nearArm: stroke(near.path, 24, 0.025),
+      farArm: stroke(arm(phase, false).path, 20, -0.02),
+      extra: stroke(extra, 37, kind === 2 ? 0.03 : 0.01),
     };
 
     // Lift the pen wherever a nearer part of the body is in front.
@@ -322,12 +322,12 @@
   float gAlong = 0.0;
 
   // The O has volume: its lines wind around it like strands of a cable,
-  // lit from one side, with the far strands in shadow.
+  // evenly lit all the way round, with the far strands in shadow.
   vec2 winding(float a, float v) {
     float turn = v * TAU + a * 3.0 + uTime * 0.3;
     float front = 0.5 + 0.5 * sin(turn + 0.5);
-    float key = 0.5 + 0.5 * cos(a - 3.9 - 0.5 * sin(uTime * 0.25));
-    gShade = (0.05 + front * front * front) * (0.22 + 1.5 * key * key);
+    float key = 0.5 + 0.5 * cos(a - 3.9);
+    gShade = (0.08 + front * front * front) * (0.78 + 0.3 * key);
     return vec2(cos(turn), sin(turn)) * uR * 0.125;
   }
 
@@ -441,11 +441,11 @@
     float spin = uTime * (0.3 + h2 * 0.5) + h1 * TAU;
     shape.xz = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * shape.xz;
     float z = mix(-10.0, 1.1, h3);
-    gShade = hero ? 1.0 : mix(0.22, 1.25, step(0.62, hash(id + 200.0)));
+    gShade = hero ? 1.0 : mix(0.45, 1.25, step(0.62, hash(id + 200.0)));
     float far = (3.0 - z) / 3.0;
     vec3 at = vec3((h1 - 0.5) * 2.3 * uAspect * far, (h2 - 0.5) * 2.3 * far, z);
     at.xy += 0.05 * vec2(sin(uTime * 0.6 + h4 * 9.0), cos(uTime * 0.5 + h1 * 9.0));
-    at.z -= uArrive * 9.0;
+    at.z -= uArrive * 5.0;
     if (hero) {
       vec3 big = vec3(cos(a), sin(a), 0.0) * uR * (1.0 + 0.045 * cos(a * 5.0 + uTime * 0.8));
       return mix(at + shape, big, uPick);
@@ -469,7 +469,7 @@
     n += 0.3 * sin(x * 13.0 + v * 41.0 + uTime);
     // Peaks catch the light, valleys stay dark.
     float rise = hill * max(n, 0.0);
-    gShade = mix(1.0, 0.1 + 1.5 * smoothstep(0.1, 1.0, rise), uAmp);
+    gShade = mix(1.0, 0.34 + 1.1 * smoothstep(0.1, 1.0, rise), uAmp);
     return vec3(x, y + uAmp * rise * (uAspect < 0.8 ? 0.46 : 0.64), z);
   }
 
@@ -491,7 +491,7 @@
     float twist = q - a;
     face = vec2(face.x * cos(twist) - face.y * sin(twist), face.x * sin(twist) + face.y * cos(twist));
     float facing = dot(face, vec2(-0.6, 0.8));
-    gShade = mix(0.07 + 1.15 * smoothstep(-0.1, 1.0, facing), gShade, uTilt);
+    gShade = mix(0.3 + 0.75 * smoothstep(-0.1, 1.0, facing), gShade, uTilt);
     vec3 p = vec3(cos(q) * r, y, sin(q) * r);
     float lean = mix(0.34, 1.570796, uTilt);
     p.yz = vec2(p.y * cos(lean) - p.z * sin(lean), p.y * sin(lean) + p.z * cos(lean));
@@ -546,16 +546,10 @@
     return vec4(p.x * 3.0 / uAspect, p.y * 3.0, 0.0, 3.0 - uFly * 31.0 - p.z);
   }
 
-  // A band of light that travels across the lines, from first to last.
-  float sweep(float v, float speed, float tight) {
-    float d = (v - fract(uTime * speed) * 1.5 + 0.25) * tight;
-    return exp(-d * d);
-  }
-
   // Only the lane marks stay lit on the empty road.
   vec2 lanes(float id, float w) {
     if (!isLane(id)) return vec2(0.0);
-    return vec2(0.34, 0.9) * exp(-max(w - 2.6, 0.0) * 0.26) * uCrowd;
+    return vec2(0.62, 1.2) * exp(-max(w - 2.6, 0.0) * 0.2) * uCrowd;
   }
 
   // x: steady brightness, y: brightness of the light running along the line.
@@ -565,7 +559,7 @@
     float v = (id + 0.5) / uCount;
     if (k > 0.5 && k < 1.5) {
       // Nobody fills the lens, and the far rows sink into the dark.
-      float fog = exp(-max(w - 3.0 - uCam.z, 0.0) * uFog) * smoothstep(0.8, 1.9, w) * (1.0 - 0.72 * uLit);
+      float fog = exp(-max(w - 3.0 - uCam.z, 0.0) * uFog) * smoothstep(0.8, 1.9, w) * (1.0 - 0.6 * uLit);
       return isLane(seatOf(id)) ? vec2(0.06, 0.8) * fog : vec2(1.15, 1.3) * fog;
     }
     if (k < 1.0) {
@@ -576,12 +570,12 @@
       if (uFlat > 0.5) return lanes(id, w);
       return vec2(0.1 + 0.12 * h * h, 2.6);
     }
-    if (k < 2.5) return vec2(0.85 * exp(-max(w - 2.6, 0.0) * 0.16), 0.9) * (1.0 - uPick * 0.93);
+    if (k < 2.5) return vec2(0.95 * exp(-max(w - 2.6, 0.0) * 0.13), 1.0) * (1.0 + 2.0 * uArrive) * (1.0 - uPick * 0.8);
     if (k < 3.5) {
       float fog = exp(-max(w - 2.2, 0.0) * 0.26);
-      return vec2(mix(0.02, (0.12 + 0.26 * h * h + 0.55 * sweep(v, 0.13, 8.0)) * fog, uOpen), 0.9 * uOpen * fog);
+      return vec2(mix(0.02, (0.24 + 0.26 * h * h) * fog, uOpen), 0.9 * uOpen * fog);
     }
-    if (k < 4.5) return vec2(0.07 + 0.3 * h * h * h + (0.08 + 0.6 * sweep(v, 0.17, 12.0)) * (1.0 - uTilt), 0.9);
+    if (k < 4.5) return vec2(0.07 + 0.3 * h * h * h + 0.16 * (1.0 - uTilt), 0.9);
     return lanes(id, w);
   }
 
@@ -702,7 +696,7 @@
     float light = texture(uImage, vUv).r + texture(uGlow, vUv).r * uGlowing;
     light = 1.0 - exp(-light * 1.55);
     vec2 c = vUv - 0.5;
-    light *= 1.0 - dot(c, c) * 0.55;
+    light *= 1.0 - dot(c, c) * 0.3;
     light += (hash(gl_FragCoord.xy + uSeed) - 0.5) * (0.012 + 0.05 * light);
     color = vec4(vec3(light), 1.0);
   }`;
@@ -891,8 +885,12 @@
 
   // The dark patch behind words: radius x, radius y, strength, center.
   function quietFor(t, road, tall) {
-    if (road > 0 && road < ROAD) return [tall ? 1.1 : 0.62, 0.36, 0.95 * ramp(road, 0.3, 0.5) * (1 - ramp(road, 2.8, 2.95)), 0, 0.62];
-    if (t < 1.35) return [tall ? 1.05 : 0.92, tall ? 0.56 : 0.58, 0.86 * (1 - ramp(t, 1.04, 1.2))];
+    if (road > 0 && road < ROAD) {
+      // Only while a word is there; otherwise it reads as a hole in the crowd.
+      const word = Math.max(...Object.values(STOPS).map(([from, to]) => ramp(road, from - 0.06, from + 0.1) * (1 - ramp(road, to - 0.1, to + 0.06))));
+      return [tall ? 1.1 : 0.5, 0.32, 0.8 * word, 0, 0.62];
+    }
+    if (t < 1.35) return [tall ? 1.05 : 0.92, tall ? 0.56 : 0.58, 0.62 * (1 - ramp(t, 1.04, 1.2))];
     if (t < 3) {
       const held = ramp(t, 1.3, 1.42) * (1 - ramp(t, 2.3, 2.68));
       return [(size.r * 0.95) / size.aspect, size.r * 0.42, 0.95 * held];
@@ -944,7 +942,7 @@
     const away = size.aspect < 0.8 ? 1.4 : 0;
     const distance = shot(0, 1.3, 6.2) + away + road * 0.12;
     set("uCam", shot(-0.46, -0.3, -0.56) - road * 0.03, shot(0.05, 0.2, 0.56), distance, shot(0, -0.4, -3.2));
-    set("uFog", shot(0.95, 0.75, 0.13));
+    set("uFog", shot(0.6, 0.5, 0.1));
 
     set("uFlat", road > 1.5 ? 1 : 0);
     set("uCurl", ramp(t, 1.75, 2.78));
@@ -954,14 +952,14 @@
     set("uFly", opening ? Math.pow(linear(t, 4.15, 5.3), 1.7) : 0);
     set("uDeep", ramp(t, 4.1, 4.7));
     set("uCrowd", t < 6 ? 1 - ramp(t, 2.05, 2.68) : 1 - ramp(t, 12.5, 12.95));
-    set("uFade", opening ? 1 - ramp(t, 4.85, 5.15) : ramp(t, 5.15, 5.45));
+    set("uFade", 0.45 + 0.55 * (opening ? 1 - ramp(t, 5.04, 5.15) : ramp(t, 5.15, 5.22)));
 
     const flying = opening ? ramp(t, 4.15, 4.7) : 0;
     const walking = road > 0 && road < ROAD ? ramp(road, 0, 0.5) * (1 - ramp(road, 3.08, ROAD)) : 0;
     set("uFocus", 3 + flying * 3 + walking * distance);
     set("uBlur", 1 - flying * 0.5 + walking * 0.6);
     set("uLook", look.x, look.y);
-    set("uArrive", Math.pow(1 - linear(t, 5.15, 6.05), 2));
+    set("uArrive", Math.pow(1 - linear(t, 5.15, 5.75), 2));
     set("uPick", ramp(t, 6.0, 6.6));
     set("uOpen", ramp(t, 7.72, 8.3));
     set("uAmp", ramp(t, 7.85, 8.5));
