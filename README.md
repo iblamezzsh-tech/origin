@@ -2,9 +2,9 @@
 
 A single-page application site for Origin. Plain HTML, CSS and JavaScript, with no build step.
 
-The page is one scroll-driven scene up to the form. The same lines are a current, an O, hundreds of ideas, a signal, a building, the O again and the single line that leads into the application. They are drawn with WebGL2 in `story.js`, with no libraries: every scene lights and shades its lines (`gShade`), the picture is drawn as light into a floating-point buffer, then gets bloom, tone mapping and grain. Sharpness drops automatically on slow devices. All text and the form are ordinary HTML. With reduced motion, without WebGL2 or without JavaScript, the same text reads as a normal page.
+The page is one scroll-driven scene up to the form. The same lines are a current, the road everyone takes (school, study, work), an O, hundreds of ideas, a signal, a building, the O again and the single line that leads into the application. They are drawn with WebGL2 in `story.js`, with no libraries: every scene lights and shades its lines (`gShade`), the picture is drawn as light into a floating-point buffer, then gets bloom, tone mapping and grain. Sharpness drops automatically on slow devices. All text and the form are ordinary HTML. With reduced motion, without WebGL2 or without JavaScript, the same text reads as a normal page.
 
-Text timings are in `BEATS` in `story.js`; the scroll length is `.motion .story` in `styles.css`.
+Text timings are in `STOPS` (the road) and `BEATS` (the rest) in `story.js`; the scroll length is `.motion .story` in `styles.css`.
 
 The whole page is available in Uzbek, English and Russian.
 
