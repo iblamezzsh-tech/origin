@@ -19,10 +19,6 @@
   const ROAD_AT = 1.2;
   const ROAD = 3.6;
   const LENGTH = 13.5;
-  // After the team has built, the finished O opens into the road out: through a
-  // venture programme, joined by investors, and closed into the O again.
-  const PATH_AT = 11.15;
-  const PATH = 2.9;
   const SEGMENTS = 240;
 
   // When each text is on screen: on the road, 0..ROAD.
@@ -30,13 +26,6 @@
     school: [0.4, 1.04],
     study: [1.34, 1.94],
     work: [2.3, 2.9],
-  };
-
-  // On the way out, 0..PATH.
-  const WAY = {
-    product: [0.5, 1.02],
-    venture: [1.14, 1.66],
-    investors: [1.8, 2.3],
   };
 
   // And on the 0..LENGTH timeline.
@@ -50,7 +39,7 @@
     proof: [7.88, 8.65],
     build: [8.8, 10.0],
     team: [10.06, 10.72],
-    company: [11.2, 11.72],
+    company: [11.0, 11.65],
     diploma: [11.95, 12.5],
     able: [12.6, 99],
   };
@@ -310,7 +299,6 @@
   // The camera over the crowd: turn, height angle, distance, row in focus.
   uniform vec4 uCam;
   uniform float uArrive, uPick, uOpen, uAmp, uTurn, uTilt;
-  uniform float uWay;
   out float vSide, vHalf, vSoft, vTail, vAlong, vBase, vComet;
   flat out float vStart;
   out vec2 vNdc;
@@ -512,78 +500,6 @@
     return p;
   }
 
-  // The finished O, exactly as the tower leaves it.
-  vec3 circle(float t, float v) {
-    float a = t * TAU + 0.785398;
-    vec2 cable = winding(a, v);
-    float r = uR + cable.x;
-    return vec3(cos(a) * r, -sin(a) * r, cable.y);
-  }
-
-  // 6: the way out. The O opens into a road running into the distance. The
-  // lines draw together into one product, pass through a ring, the programme,
-  // are joined by lines that arrive from both sides, and close into the O again.
-  vec3 way(float t, float id, float v) {
-    float open = smoothstep(0.0, 0.42, uWay);
-    float close = smoothstep(2.42, 2.9, uWay);
-    float one = smoothstep(0.42, 1.0, uWay);
-    float ring = smoothstep(1.06, 1.2, uWay) * (1.0 - smoothstep(1.62, 1.8, uWay));
-    float join = smoothstep(1.74, 2.1, uWay);
-    float h = hash(id + 21.0);
-
-    // Every ninth line draws the ring; every fifth of the rest comes to join.
-    float kind = mod(id, 9.0);
-    bool hoop = kind < 0.5;
-    bool guest = !hoop && mod(kind, 5.0) < 0.5;
-
-    float side = h < 0.5 ? -1.0 : 1.0;
-    float lane = (v - 0.5) * 2.0;
-    // Seen from the side, like the opening: one cable of lines running across,
-    // drawn tight once it is the product.
-    float reach = uAspect * 1.5 + 0.4;
-    float thick = mix(0.62, 0.2, one) * mix(1.0, 0.8, join);
-    float run = t * 9.0 + uTime * 0.6;
-    float x = mix(-reach, reach, t);
-    float wave = 0.05 * sin(x * 1.3 + uTime * 0.7) * (1.0 - one);
-    vec3 p = vec3(x, -0.34 + wave + lane * thick + 0.035 * one * sin(run + v * TAU), lane * thick * 0.9 + 0.035 * one * cos(run + v * TAU));
-    gAlong = t * 1.6;
-    gShade = mix(0.8, 1.15, one);
-
-    if (guest) {
-      // A joining line waits above or below, then bends into the cable and runs with it.
-      float from = mix(-0.55, 0.55, hash(id + 3.0)) * reach;
-      float u = clamp((x - from) / (reach * 0.45), 0.0, 1.0);
-      u = u * u * (3.0 - 2.0 * u);
-      float yj = mix(side * 0.66, -0.34 + lane * thick, u);
-      vec3 arc = vec3(x, yj, lane * thick * 0.9);
-      p = mix(p, arc, join);
-      gShade = mix(gShade, 1.7, join);
-    }
-    if (hoop) {
-      // The ring stands across the cable and the cable runs through it.
-      float a = t * TAU;
-      float turn = smoothstep(1.14, 1.66, uWay);
-      float gx = mix(reach * 0.7, 0.0, turn);
-      vec3 gate = vec3(gx + cos(a) * 0.14, sin(a) * 0.5 - 0.34, cos(a) * 0.5);
-      p = mix(p, gate, ring);
-      gShade = mix(gShade, 1.35, ring);
-      gAlong = mix(gAlong, t, ring);
-    } else {
-      // Lines that have gone through the ring carry more light.
-      float gx = mix(reach * 0.7, 0.0, smoothstep(1.14, 1.66, uWay));
-      gShade *= 1.0 + 0.45 * ring * smoothstep(0.05, -0.05, x - gx);
-    }
-
-    float roadShade = gShade;
-    vec3 o = circle(t, v);
-    float shade = mix(gShade, roadShade, open);
-    vec3 q = mix(o, p, open);
-    // Closing: the O's own shading comes back with it.
-    o = circle(t, v);
-    gShade = mix(shade, gShade, close);
-    return mix(q, o, close);
-  }
-
   // 5: the identical lines return, then only one is left.
   vec3 rows(float t, float id, float v) {
     float reach = uAspect * 1.5 + 0.4;
@@ -601,8 +517,7 @@
     if (k < 2.5) return idea(t, id);
     if (k < 3.5) return signal(t, id, v);
     if (k < 4.5) return tower(t, v);
-    if (k < 5.5) return rows(t, id, v);
-    return way(t, id, v);
+    return rows(t, id, v);
   }
 
   // Lines change scene one after another: by order of height, or scattered.
@@ -662,7 +577,6 @@
       return vec2(mix(0.02, (0.24 + 0.26 * h * h) * fog, uOpen), 0.9 * uOpen * fog);
     }
     if (k < 4.5) return vec2(0.07 + 0.3 * h * h * h + 0.16 * (1.0 - uTilt), 0.9);
-    if (k > 5.5) return vec2(0.2, 0.9);
     return lanes(id, w);
   }
 
@@ -958,17 +872,11 @@
     const travel = story.offsetHeight - stage.offsetHeight;
     // A hidden page has no height yet.
     if (!(travel > 0)) return 0;
-    return clamp(-story.getBoundingClientRect().top / travel, 0, 1) * (LENGTH + ROAD + PATH);
+    return clamp(-story.getBoundingClientRect().top / travel, 0, 1) * (LENGTH + ROAD);
   }
 
-  // The road and the way out are their own stretches: while one lasts, the
-  // main timeline stands still where it was inserted.
   function split(at) {
-    const road = clamp(at - ROAD_AT, 0, ROAD);
-    const t = at <= ROAD_AT ? at : Math.max(ROAD_AT, at - ROAD);
-    const way = t - PATH_AT;
-    if (way <= 0) return { t, road, way: 0 };
-    return { t: t - Math.min(way, PATH), road, way: Math.min(way, PATH) };
+    return { t: at <= ROAD_AT ? at : Math.max(ROAD_AT, at - ROAD), road: clamp(at - ROAD_AT, 0, ROAD) };
   }
 
   function set(name, ...values) {
@@ -977,15 +885,15 @@
   }
 
   function setBeats(whole) {
-    const { t: main, road, way } = split(whole);
+    const { t: main, road } = split(whole);
     beats.forEach((el) => {
       const name = el.dataset.beat;
-      const t = STOPS[name] ? road : WAY[name] ? way : main;
-      const span = STOPS[name] || WAY[name] || BEATS[name];
+      const t = STOPS[name] ? road : main;
+      const span = STOPS[name] || BEATS[name];
       if (!span) return;
       const [from, to] = span;
       const shown = Math.min(ramp(t, from, from + 0.1), 1 - ramp(t, to - 0.1, to));
-      const along = WAY[name] ? linear(way, from, to) : linear(t, Math.max(from, 0), Math.min(to, LENGTH));
+      const along = linear(t, Math.max(from, 0), Math.min(to, LENGTH));
       el.style.opacity = shown.toFixed(3);
       el.style.visibility = shown > 0.001 ? "visible" : "hidden";
       el.style.transform = `scale(${(1 + along * 0.05).toFixed(4)})`;
@@ -997,11 +905,7 @@
   }
 
   // The dark patch behind words: radius x, radius y, strength, center.
-  function quietFor(t, road, way, tall) {
-    if (way > 0 && way < PATH) {
-      const word = Math.max(...Object.values(WAY).map(([from, to]) => ramp(way, from - 0.06, from + 0.1) * (1 - ramp(way, to - 0.1, to + 0.06))));
-      return [tall ? 1.1 : 0.7, 0.34, 0.92 * word, 0, 0.64];
-    }
+  function quietFor(t, road, tall) {
     if (road > 0 && road < ROAD) {
       // Only while a word is there; otherwise it reads as a hole in the crowd.
       const word = Math.max(...Object.values(STOPS).map(([from, to]) => ramp(road, from - 0.06, from + 0.1) * (1 - ramp(road, to - 0.1, to + 0.06))));
@@ -1021,12 +925,11 @@
   }
 
   function draw(whole) {
-    const { t, road, way } = split(whole);
+    const { t, road } = split(whole);
     let from = 0;
     let to = 0;
     let mix = 0;
-    if (way > 0 && way < PATH) from = to = 6;
-    else if (t >= 11.6) [from, to, mix] = [4, 5, linear(t, 11.6, 12.15)];
+    if (t >= 11.6) [from, to, mix] = [4, 5, linear(t, 11.6, 12.15)];
     else if (t >= 8.65) [from, to, mix] = [3, 4, linear(t, 8.65, 9.9)];
     else if (t >= 6.9) [from, to, mix] = [2, 3, linear(t, 6.9, 7.3)];
     else if (t >= 5.15) from = to = 2;
@@ -1083,14 +986,13 @@
     set("uAmp", ramp(t, 7.85, 8.5));
     set("uTurn", t * 0.55 + clock * 0.12);
     set("uTilt", ramp(t, 10.55, 11.15));
-    set("uWay", way);
     set(
       "uLit",
       ramp(road, 2.84, 3.04) * (1 - ramp(t, 3.0, 3.35)) +
         ramp(t, 6.0, 6.4) * (1 - ramp(t, 7.8, 8.2)) +
         ramp(t, 12.4, 12.7)
     );
-    const [qw, qh, strength, qx = 0, qy = 0] = quietFor(t, road, way, size.aspect < 0.8);
+    const [qw, qh, strength, qx = 0, qy = 0] = quietFor(t, road, size.aspect < 0.8);
     set("uQuietAt", qx, qy);
     set("uQuiet", qw, qh, strength);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEGMENTS + 1) * 2, count);
