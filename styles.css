@@ -211,8 +211,8 @@ ol {
 }
 
 .motion .story {
-  height: 1330vh;
-  height: 1330lvh;
+  height: 1556vh;
+  height: 1556lvh;
 }
 
 .motion .stage {
@@ -334,6 +334,10 @@ ol {
 
   .motion .step {
     font-size: min(27vw, 19vh);
+  }
+
+  .motion .way {
+    font-size: min(15vw, 11vh);
   }
 
   .motion .upper {
