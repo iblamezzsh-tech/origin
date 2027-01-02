@@ -1,6 +1,6 @@
 // One set of lines tells the whole story, from the first screen to the form:
 // a current turns into a crowd walking the same road (school, study, work), one
-// of them lights up, the crowd straightens, and that one line leaves and curls into an O, the camera flies through, the lines become ideas, a signal, a building, the O again, and
+// of them lights up, the crowd straightens, and that one line leaves and curls into an O, the camera flies through, the lines become ideas, a signal, a building, the finished building held up and shown, the O again, and
 // finally a single line that leads into the application.
 // Scroll position decides every scene; time only adds idle movement.
 (() => {
@@ -18,7 +18,12 @@
   // timeline stands still at ROAD_AT.
   const ROAD_AT = 1.2;
   const ROAD = 3.6;
-  const LENGTH = 13.5;
+  const LENGTH = 14.2;
+  // After the team has built, the finished building stays on screen while the
+  // story says what happens to it: shown at a venture programme, seen by
+  // investors. Only then does it turn into the O.
+  const SHOW_AT = 10.8;
+  const SHOW = 2.4;
   const SEGMENTS = 240;
 
   // When each text is on screen: on the road, 0..ROAD.
@@ -26,6 +31,13 @@
     school: [0.4, 1.04],
     study: [1.34, 1.94],
     work: [2.3, 2.9],
+  };
+
+  // While the building is shown, 0..SHOW.
+  const SHOWN = {
+    ready: [0.15, 0.72],
+    present: [0.86, 1.5],
+    investors: [1.64, 2.26],
   };
 
   // And on the 0..LENGTH timeline.
@@ -39,9 +51,9 @@
     proof: [7.88, 8.65],
     build: [8.8, 10.0],
     team: [10.06, 10.72],
-    company: [11.0, 11.65],
-    diploma: [11.95, 12.5],
-    able: [12.6, 99],
+    company: [11.7, 12.35],
+    diploma: [12.65, 13.2],
+    able: [13.3, 99],
   };
 
   // Everyone on the road is one line. The walk is drawn here once: three
@@ -298,7 +310,7 @@
   uniform float uWho, uFog;
   // The camera over the crowd: turn, height angle, distance, row in focus.
   uniform vec4 uCam;
-  uniform float uArrive, uPick, uOpen, uAmp, uTurn, uTilt;
+  uniform float uArrive, uPick, uOpen, uAmp, uTurn, uTilt, uShow, uScan;
   out float vSide, vHalf, vSoft, vTail, vAlong, vBase, vComet;
   flat out float vStart;
   out vec2 vNdc;
@@ -486,13 +498,18 @@
     vec2 cable = winding(a, v);
     float r = mix(wide * (1.0 - 0.38 * v) * box, uR + cable.x, uTilt);
     float y = mix((v - 0.5) * high, cable.y, uTilt);
-    float q = a + (v * 1.25 + uTurn) * (1.0 - uTilt);
+    // Finished, the floors settle out of the building twist and hold still.
+    float twist = v * mix(1.25, 0.18, uShow);
+    float q = a + (twist + uTurn) * (1.0 - uTilt);
     // Flat faces: one in the light, one in half shadow, the far ones dark.
     vec2 face = c > s ? vec2(sign(cos(a)), 0.0) : vec2(0.0, sign(sin(a)));
-    float twist = q - a;
-    face = vec2(face.x * cos(twist) - face.y * sin(twist), face.x * sin(twist) + face.y * cos(twist));
+    float spun = q - a;
+    face = vec2(face.x * cos(spun) - face.y * sin(spun), face.x * sin(spun) + face.y * cos(spun));
     float facing = dot(face, vec2(-0.6, 0.8));
     gShade = mix(0.3 + 0.75 * smoothstep(-0.1, 1.0, facing), gShade, uTilt);
+    // A band of light climbs the floors while the product is shown.
+    float band = (uScan < -0.5 || uScan > 1.5) ? 0.0 : exp(-pow((v - uScan) * 6.2, 2.0));
+    gShade = mix(gShade, max(gShade, 1.05), band * (1.0 - uTilt));
     vec3 p = vec3(cos(q) * r, y, sin(q) * r);
     float lean = mix(0.34, 1.570796, uTilt);
     p.yz = vec2(p.y * cos(lean) - p.z * sin(lean), p.y * sin(lean) + p.z * cos(lean));
@@ -576,7 +593,11 @@
       float fog = exp(-max(w - 2.2, 0.0) * 0.26);
       return vec2(mix(0.02, (0.24 + 0.26 * h * h) * fog, uOpen), 0.9 * uOpen * fog);
     }
-    if (k < 4.5) return vec2(0.07 + 0.3 * h * h * h + 0.16 * (1.0 - uTilt), 0.9);
+    if (k < 4.5) {
+      float floorAt = (id + 0.5) / uCount;
+      float band = (uScan < -0.5 || uScan > 1.5) ? 0.0 : exp(-pow((floorAt - uScan) * 6.2, 2.0));
+      return vec2(0.07 + 0.3 * h * h * h + 0.16 * (1.0 - uTilt) + 0.34 * uShow + 1.05 * band, 0.9 + 0.4 * band);
+    }
     return lanes(id, w);
   }
 
@@ -872,11 +893,17 @@
     const travel = story.offsetHeight - stage.offsetHeight;
     // A hidden page has no height yet.
     if (!(travel > 0)) return 0;
-    return clamp(-story.getBoundingClientRect().top / travel, 0, 1) * (LENGTH + ROAD);
+    return clamp(-story.getBoundingClientRect().top / travel, 0, 1) * (LENGTH + ROAD + SHOW);
   }
 
+  // The road and the showing are their own stretches of scroll. While one
+  // lasts, the main timeline stands still where it was inserted.
   function split(at) {
-    return { t: at <= ROAD_AT ? at : Math.max(ROAD_AT, at - ROAD), road: clamp(at - ROAD_AT, 0, ROAD) };
+    const road = clamp(at - ROAD_AT, 0, ROAD);
+    const t = at <= ROAD_AT ? at : Math.max(ROAD_AT, at - ROAD);
+    const show = t - SHOW_AT;
+    if (show <= 0) return { t, road, show: 0 };
+    return { t: t - Math.min(show, SHOW), road, show: Math.min(show, SHOW) };
   }
 
   function set(name, ...values) {
@@ -885,15 +912,15 @@
   }
 
   function setBeats(whole) {
-    const { t: main, road } = split(whole);
+    const { t: main, road, show } = split(whole);
     beats.forEach((el) => {
       const name = el.dataset.beat;
-      const t = STOPS[name] ? road : main;
-      const span = STOPS[name] || BEATS[name];
+      const t = STOPS[name] ? road : SHOWN[name] ? show : main;
+      const span = STOPS[name] || SHOWN[name] || BEATS[name];
       if (!span) return;
       const [from, to] = span;
       const shown = Math.min(ramp(t, from, from + 0.1), 1 - ramp(t, to - 0.1, to));
-      const along = linear(t, Math.max(from, 0), Math.min(to, LENGTH));
+      const along = SHOWN[name] ? linear(show, from, to) : linear(t, Math.max(from, 0), Math.min(to, LENGTH));
       el.style.opacity = shown.toFixed(3);
       el.style.visibility = shown > 0.001 ? "visible" : "hidden";
       el.style.transform = `scale(${(1 + along * 0.05).toFixed(4)})`;
@@ -905,7 +932,11 @@
   }
 
   // The dark patch behind words: radius x, radius y, strength, center.
-  function quietFor(t, road, tall) {
+  function quietFor(t, road, show, tall) {
+    if (show > 0 && show < SHOW) {
+      const word = ramp(show, 0.08, 0.2) * (1 - ramp(show, 2.2, 2.36));
+      return tall ? [1.3, 0.24, 0.94 * word, 0, 0.62] : [0.66, 0.5, 0.94 * word, -0.58, 0];
+    }
     if (road > 0 && road < ROAD) {
       // Only while a word is there; otherwise it reads as a hole in the crowd.
       const word = Math.max(...Object.values(STOPS).map(([from, to]) => ramp(road, from - 0.06, from + 0.1) * (1 - ramp(road, to - 0.1, to + 0.06))));
@@ -921,15 +952,15 @@
       const held = 0.94 * ramp(t, 8.65, 8.85) * (1 - ramp(t, 9.9, 10.3));
       return tall ? [1.3, 0.24, held, 0, 0.62] : [0.66, 0.5, held, -0.58, 0];
     }
-    return [tall ? 1.15 : 0.95, tall ? 0.5 : 0.52, 0.9 * ramp(t, 11.75, 12) * (1 - ramp(t, 12.9, 13.2))];
+    return [tall ? 1.15 : 0.95, tall ? 0.5 : 0.52, 0.9 * ramp(t, 12.45, 12.7) * (1 - ramp(t, 13.6, 13.9))];
   }
 
   function draw(whole) {
-    const { t, road } = split(whole);
+    const { t, road, show } = split(whole);
     let from = 0;
     let to = 0;
     let mix = 0;
-    if (t >= 11.6) [from, to, mix] = [4, 5, linear(t, 11.6, 12.15)];
+    if (t >= 12.3) [from, to, mix] = [4, 5, linear(t, 12.3, 12.85)];
     else if (t >= 8.65) [from, to, mix] = [3, 4, linear(t, 8.65, 9.9)];
     else if (t >= 6.9) [from, to, mix] = [2, 3, linear(t, 6.9, 7.3)];
     else if (t >= 5.15) from = to = 2;
@@ -972,7 +1003,7 @@
     set("uSpread", ramp(t, 2.9, 3.35));
     set("uFly", opening ? Math.pow(linear(t, 4.15, 5.3), 1.7) : 0);
     set("uDeep", ramp(t, 4.1, 4.7));
-    set("uCrowd", t < 6 ? 1 - ramp(t, 2.05, 2.68) : 1 - ramp(t, 12.5, 12.95));
+    set("uCrowd", t < 6 ? 1 - ramp(t, 2.05, 2.68) : 1 - ramp(t, 13.2, 13.65));
     set("uFade", 0.45 + 0.55 * (opening ? 1 - ramp(t, 5.04, 5.15) : ramp(t, 5.15, 5.22)));
 
     const flying = opening ? ramp(t, 4.15, 4.7) : 0;
@@ -984,15 +1015,22 @@
     set("uPick", ramp(t, 6.0, 6.6));
     set("uOpen", ramp(t, 7.72, 8.3));
     set("uAmp", ramp(t, 7.85, 8.5));
-    set("uTurn", t * 0.55 + clock * 0.12);
-    set("uTilt", ramp(t, 10.55, 11.15));
+    // Ready, the building settles and faces us. Then a light climbs it, and
+    // it stays lit while it is being seen. Only after that does it become the O.
+    const showing = ramp(show, 0.02, 0.38) * (1 - ramp(show, 2.22, 2.4));
+    const held = ramp(show, 0.06, 0.62);
+    const free = t * 0.55 + clock * 0.12;
+    set("uTurn", free * (1 - held) + 6.72 * held);
+    set("uTilt", ramp(t, 10.9, 11.5));
+    set("uShow", showing);
+    set("uScan", show < 0.82 || show > 1.58 ? -1 : linear(show, 0.88, 1.48) * 1.16 - 0.08);
     set(
       "uLit",
       ramp(road, 2.84, 3.04) * (1 - ramp(t, 3.0, 3.35)) +
         ramp(t, 6.0, 6.4) * (1 - ramp(t, 7.8, 8.2)) +
-        ramp(t, 12.4, 12.7)
+        ramp(t, 13.1, 13.4)
     );
-    const [qw, qh, strength, qx = 0, qy = 0] = quietFor(t, road, size.aspect < 0.8);
+    const [qw, qh, strength, qx = 0, qy = 0] = quietFor(t, road, show, size.aspect < 0.8);
     set("uQuietAt", qx, qy);
     set("uQuiet", qw, qh, strength);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEGMENTS + 1) * 2, count);

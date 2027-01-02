@@ -211,8 +211,8 @@ ol {
 }
 
 .motion .story {
-  height: 1330vh;
-  height: 1330lvh;
+  height: 1571vh;
+  height: 1571lvh;
 }
 
 .motion .stage {
@@ -279,6 +279,15 @@ ol {
 
 .motion .beside .display {
   max-width: 54vw;
+  min-width: 0;
+}
+
+.motion .beside.shown {
+  font-size: min(11.4vw, 32vh);
+}
+
+.motion .beside.shown .display {
+  max-width: min(46vw, 100%);
 }
 
 .motion .big .sub,
@@ -349,6 +358,14 @@ ol {
   }
 
   .motion .beside .display {
+    max-width: none;
+  }
+
+  .motion .beside.shown {
+    font-size: min(18vw, 12vh);
+  }
+
+  .motion .beside.shown .display {
     max-width: none;
   }
 
