@@ -294,12 +294,13 @@
   uniform float uFrom, uTo, uMix, uOrder;
   uniform float uFocus, uBlur;
   uniform vec2 uLook;
-  uniform sampler2D uPeople;
+  uniform highp sampler2D uPeople;
   uniform float uWho, uFog;
   // The camera over the crowd: turn, height angle, distance, row in focus.
   uniform vec4 uCam;
   uniform float uArrive, uPick, uOpen, uAmp, uTurn, uTilt;
-  out float vSide, vHalf, vSoft, vTail, vAlong, vId, vBase, vComet;
+  out float vSide, vHalf, vSoft, vTail, vAlong, vBase, vComet;
+  flat out float vStart;
   out vec2 vNdc;
   const float SEG = ${SEGMENTS}.0;
   const float TAU = 6.2831853;
@@ -616,7 +617,7 @@
     vBase = id == uHero ? mix(glow.x, 1.9 * lift, uLit) : glow.x;
     vComet = id == uHero ? mix(glow.y, 4.0 * lift, uLit) : glow.y;
     vTail = tail;
-    vId = id;
+    vStart = hash(id);
     vNdc = here.xy / w;
   }`;
 
@@ -625,24 +626,28 @@
   uniform float uPhase, uTime, uTail, uFade, uRing;
   uniform vec3 uQuiet;
   uniform vec2 uQuietAt;
-  in float vSide, vHalf, vSoft, vTail, vAlong, vId, vBase, vComet;
+  in float vSide, vHalf, vSoft, vTail, vAlong, vBase, vComet;
+  flat in float vStart;
   in vec2 vNdc;
   out vec4 color;
-
-  float hash(float n) { return fract(sin(n * 127.1 + 3.7) * 43758.5453); }
 
   void main() {
     float edge = clamp((vHalf + vSoft + 0.5 - abs(vSide)) / (2.0 * vSoft + 1.0), 0.0, 1.0);
     edge = mix(edge, edge * edge * (3.0 - 2.0 * edge), min(vSoft, 1.0)) * (vHalf + 0.5) / (vHalf + 0.5 + vSoft * 0.7);
     float laps = uRing > 0.5 ? 1.0 : 1.3;
     float run = uRing > 0.5 ? uTime * 0.16 : uPhase * 0.35;
-    float lap = fract(vAlong * laps - run + hash(vId));
-    float a = vBase + vComet * pow(lap, 14.0) * (1.0 - smoothstep(0.985, 1.0, lap));
+    float lap = clamp(fract(vAlong * laps - run + vStart), 0.0, 1.0);
+    // lap to the 14th, multiplied out: pow() can return NaN here.
+    float lap2 = lap * lap, lap4 = lap2 * lap2;
+    float a = vBase + vComet * lap4 * lap4 * lap4 * lap2 * (1.0 - smoothstep(0.985, 1.0, lap));
     a *= 1.0 - uTail * step(0.5, vTail);
     // Keep the lines quiet behind the words.
     vec2 q = (vNdc - uQuietAt) / max(uQuiet.xy, vec2(0.001));
     a *= 1.0 - uQuiet.z * exp(-dot(q, q) * dot(q, q));
-    color = vec4(max(a * edge * uFade, 0.0));
+    // The glow would spread one broken pixel into a black hole that blinks for a
+    // frame. max() lets NaN through on some GPUs; a comparison never does.
+    float lit = a * edge * uFade;
+    color = vec4(lit > 0.0 && lit < 64.0 ? lit : 0.0);
   }`;
 
   // The picture is drawn as light first, then bloomed and graded like film.
@@ -651,6 +656,18 @@
   void main() {
     vUv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
     gl_Position = vec4(vUv * 2.0 - 1.0, 0.0, 1.0);
+  }`;
+
+  // Now and then the GPU leaves a broken pixel in the picture. Left alone, the
+  // glow spreads it into a black hole for one frame: a line blinks out and back.
+  // Copy the picture and drop whatever is not a sane amount of light.
+  const CLEAN = `#version 300 es
+  precision highp float;
+  uniform sampler2D uImage;
+  out vec4 color;
+  void main() {
+    float v = texelFetch(uImage, ivec2(gl_FragCoord.xy), 0).r;
+    color = vec4(v > 0.0 && v < 64.0 ? v : 0.0);
   }`;
 
   const DOWN = `#version 300 es
@@ -710,6 +727,7 @@
 
   let gl = null;
   let lines = null;
+  let clean = null;
   let down = null;
   let up = null;
   let grade = null;
@@ -759,6 +777,7 @@
     if (!gl) return false;
     try {
       lines = build(VERTEX, FRAGMENT);
+      clean = build(SCREEN, CLEAN);
       down = build(SCREEN, DOWN);
       up = build(SCREEN, UP);
       grade = build(SCREEN, GRADE);
@@ -782,14 +801,15 @@
     }
   }
 
-  // Layer 0 is the picture; the rest are ever smaller copies for the glow.
+  // Layer 0 is the picture, layer 1 its cleaned copy; the rest are ever smaller
+  // copies for the glow.
   function makeLayers(w, h) {
     layers.forEach(({ texture, buffer }) => {
       gl.deleteTexture(texture);
       gl.deleteFramebuffer(buffer);
     });
     const deep = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
-    layers = [0, 1, 2, 3, 4, 5].map((level) => {
+    layers = [0, 0, 1, 2, 3, 4, 5].map((level) => {
       const lw = Math.max(2, w >> level);
       const lh = Math.max(2, h >> level);
       const texture = gl.createTexture();
@@ -820,17 +840,18 @@
 
   function finish() {
     gl.disable(gl.BLEND);
-    for (let i = 1; i < layers.length; i += 1) pass(down, layers[i - 1], layers[i]);
+    pass(clean, layers[0], layers[1]);
+    for (let i = 2; i < layers.length; i += 1) pass(down, layers[i - 1], layers[i]);
     gl.enable(gl.BLEND);
-    for (let i = layers.length - 1; i > 1; i -= 1) pass(up, layers[i], layers[i - 1]);
+    for (let i = layers.length - 1; i > 2; i -= 1) pass(up, layers[i], layers[i - 1]);
     gl.disable(gl.BLEND);
     gl.useProgram(grade.program);
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, layers[1].texture);
+    gl.bindTexture(gl.TEXTURE_2D, layers[2].texture);
     gl.uniform1i(grade.at.uGlow, 1);
     gl.uniform1f(grade.at.uGlowing, 0.28);
     gl.uniform1f(grade.at.uSeed, (clock * 60) % 97);
-    pass(grade, layers[0], null);
+    pass(grade, layers[1], null);
   }
 
   function measure() {
