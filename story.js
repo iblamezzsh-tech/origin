@@ -1,6 +1,6 @@
 // One set of lines tells the whole story, from the first screen to the form:
 // a current turns into a crowd walking the same road (school, study, work), one
-// of them lights up, the crowd straightens, and that one line leaves and curls into an O, the camera flies through, the lines become ideas, a signal, a building, the finished building held up and shown, the O again, and
+// of them lights up, the crowd straightens, and that one line leaves and curls into an O, the camera flies through, the lines become ideas, a signal, a building, the finished building opens into rings, the O again, and
 // finally a single line that leads into the application.
 // Scroll position decides every scene; time only adds idle movement.
 (() => {
@@ -19,9 +19,8 @@
   const ROAD_AT = 1.2;
   const ROAD = 3.6;
   const LENGTH = 14.2;
-  // After the team has built, the finished building stays on screen while the
-  // story says what happens to it: shown at a venture programme, seen by
-  // investors. Only then does it turn into the O.
+  // After the team has built, the finished building opens: every floor lifts
+  // into a ring, so the work can be seen. Only then do the rings become the O.
   const SHOW_AT = 10.8;
   const SHOW = 2.4;
   const SEGMENTS = 240;
@@ -310,7 +309,7 @@
   uniform float uWho, uFog;
   // The camera over the crowd: turn, height angle, distance, row in focus.
   uniform vec4 uCam;
-  uniform float uArrive, uPick, uOpen, uAmp, uTurn, uTilt, uShow, uScan;
+  uniform float uArrive, uPick, uOpen, uAmp, uTurn, uTilt, uShow;
   out float vSide, vHalf, vSoft, vTail, vAlong, vBase, vComet;
   flat out float vStart;
   out vec2 vNdc;
@@ -487,8 +486,10 @@
   }
 
   // 4: every line is a floor. Seen from above, the building is the O.
+  // Finished, the floors lift apart and become rings, so the work can be seen.
   vec3 tower(float t, float v) {
     float a = t * TAU + 0.785398;
+    float open = uShow * (1.0 - uTilt);
     float power = mix(9.0, 2.0, uTilt);
     float c = abs(cos(a)), s = abs(sin(a));
     float box = pow(pow(c, power) + pow(s, power), -1.0 / power);
@@ -496,10 +497,10 @@
     float wide = tall ? uAspect * 0.48 : 0.42;
     float high = tall ? 1.02 : 1.46;
     vec2 cable = winding(a, v);
-    float r = mix(wide * (1.0 - 0.38 * v) * box, uR + cable.x, uTilt);
-    float y = mix((v - 0.5) * high, cable.y, uTilt);
-    // Finished, the floors settle out of the building twist and hold still.
-    float twist = v * mix(1.25, 0.18, uShow);
+    float fit = mix(1.0, 0.6, open);
+    float r = mix(wide * (1.0 - 0.38 * v) * box * fit, uR + cable.x, uTilt);
+    float y = mix((v - 0.5) * high * mix(1.0, 1.95, open) * fit, cable.y, uTilt);
+    float twist = v * 1.25;
     float q = a + (twist + uTurn) * (1.0 - uTilt);
     // Flat faces: one in the light, one in half shadow, the far ones dark.
     vec2 face = c > s ? vec2(sign(cos(a)), 0.0) : vec2(0.0, sign(sin(a)));
@@ -507,13 +508,12 @@
     face = vec2(face.x * cos(spun) - face.y * sin(spun), face.x * sin(spun) + face.y * cos(spun));
     float facing = dot(face, vec2(-0.6, 0.8));
     gShade = mix(0.3 + 0.75 * smoothstep(-0.1, 1.0, facing), gShade, uTilt);
-    // A band of light climbs the floors while the product is shown.
-    float band = (uScan < -0.5 || uScan > 1.5) ? 0.0 : exp(-pow((v - uScan) * 6.2, 2.0));
-    gShade = mix(gShade, max(gShade, 1.05), band * (1.0 - uTilt));
     vec3 p = vec3(cos(q) * r, y, sin(q) * r);
     float lean = mix(0.34, 1.570796, uTilt);
     p.yz = vec2(p.y * cos(lean) - p.z * sin(lean), p.y * sin(lean) + p.z * cos(lean));
-    p.xy += (1.0 - uTilt) * (tall ? vec2(0.0, -0.34) : vec2(uAspect * 0.45, 0.0));
+    vec2 place = tall ? vec2(0.0, -0.34) : vec2(uAspect * 0.45, 0.0);
+    place = mix(place, tall ? vec2(0.0, -0.28) : vec2(uAspect * 0.32, 0.0), open);
+    p.xy += (1.0 - uTilt) * place;
     return p;
   }
 
@@ -594,9 +594,10 @@
       return vec2(mix(0.02, (0.24 + 0.26 * h * h) * fog, uOpen), 0.9 * uOpen * fog);
     }
     if (k < 4.5) {
-      float floorAt = (id + 0.5) / uCount;
-      float band = (uScan < -0.5 || uScan > 1.5) ? 0.0 : exp(-pow((floorAt - uScan) * 6.2, 2.0));
-      return vec2(0.07 + 0.3 * h * h * h + 0.16 * (1.0 - uTilt) + 0.34 * uShow + 1.05 * band, 0.9 + 0.4 * band);
+      // Open, only every floor that can be read stays bright. The rest fall back.
+      float kept = 1.0 - step(0.5, mod(id, 7.0));
+      float show = mix(1.0, mix(0.025, 1.85, kept), uShow * (1.0 - uTilt));
+      return vec2((0.07 + 0.3 * h * h * h + 0.16 * (1.0 - uTilt)) * show, 0.9);
     }
     return lanes(id, w);
   }
@@ -1015,15 +1016,10 @@
     set("uPick", ramp(t, 6.0, 6.6));
     set("uOpen", ramp(t, 7.72, 8.3));
     set("uAmp", ramp(t, 7.85, 8.5));
-    // Ready, the building settles and faces us. Then a light climbs it, and
-    // it stays lit while it is being seen. Only after that does it become the O.
-    const showing = ramp(show, 0.02, 0.38) * (1 - ramp(show, 2.22, 2.4));
-    const held = ramp(show, 0.06, 0.62);
-    const free = t * 0.55 + clock * 0.12;
-    set("uTurn", free * (1 - held) + 6.72 * held);
+    // The finished floors lift apart into rings. They stay open until the O.
+    set("uTurn", t * 0.55 + clock * 0.12);
     set("uTilt", ramp(t, 10.9, 11.5));
-    set("uShow", showing);
-    set("uScan", show < 0.82 || show > 1.58 ? -1 : linear(show, 0.88, 1.48) * 1.16 - 0.08);
+    set("uShow", ramp(show, 0.22, 1.2));
     set(
       "uLit",
       ramp(road, 2.84, 3.04) * (1 - ramp(t, 3.0, 3.35)) +
